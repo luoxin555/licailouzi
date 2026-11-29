@@ -1184,7 +1184,7 @@ function fmtStampText(v) {
   return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " +
     pad2(d.getHours()) + ":" + pad2(d.getMinutes());
 }
-const APP_VERSION = "2026-11-20.106";
+const APP_VERSION = "2026-11-20.107";
 /* normalize 丢弃掉的无效还款记录数（金额 ≤ 0），load() 里提示一次 */
 let droppedReps = 0;
 /* 老结构 {amount, interest} 迁移成 {principal, interest} 的条数（启动时提示一次） */
@@ -2517,13 +2517,14 @@ function calShiftMonth(n) {
 /* 单独一个 localStorage 键：不参与导出、备份、同步，也不会把账本标记成「有改动」 */
 const UI_KEY = "licai_jizhang_ui_v1";
 function loadFold() {
-  const out = { v: 1, h: [], d: [], l: [], i: [], col: {}, staleM: 12 };
+  /* c 是「项目款项」自己的折叠桶：以前和 h（持仓）混用，pruneFold 一清就把展开状态丢掉 */
+  const out = { v: 1, h: [], d: [], l: [], i: [], c: [], col: {}, staleM: 12 };
   try {
     const o = JSON.parse(localStorage.getItem(UI_KEY) || "null");
     if (o && typeof o === "object" && !Array.isArray(o)) {
       if (o.col && typeof o.col === "object" && !Array.isArray(o.col)) out.col = o.col;
       if (o.staleM > 0) out.staleM = o.staleM;
-      ["h", "d", "l", "i"].forEach(function (k) {
+      ["h", "d", "l", "i", "c"].forEach(function (k) {
         if (Array.isArray(o[k])) out[k] = o[k].filter(function (x) { return typeof x === "string" && x; }).slice(0, 5000);
       });
     }
@@ -2531,7 +2532,13 @@ function loadFold() {
   return out;
 }
 let uiFold = loadFold();
-function foldKey(kind) { return kind === "deposit" ? "d" : (kind === "loan" ? "l" : (kind === "investment" ? "i" : "h")); }
+function foldKey(kind) {
+  if (kind === "deposit") return "d";
+  if (kind === "loan") return "l";
+  if (kind === "investment") return "i";
+  if (kind === "collect") return "c";   /* 项目款项各记各的，不和持仓抢同一个桶 */
+  return "h";
+}
 function isOpen(kind, id) { return uiFold[foldKey(kind)].indexOf(id) >= 0; }
 /* 点当前窗口的按钮 = 把这一窗内容收起来（只存 UI 键，不进账本/导出/同步） */
 function isCollapsed(key) { return !!(uiFold.col && uiFold.col[key]); }
@@ -2582,7 +2589,7 @@ function toggleFold(kind, id, host) {
 /* 记录被删掉后清掉残留 id，避免 UI 键无限长大 */
 function pruneFold() {
   let changed = false;
-  [["h", state.holdings], ["d", state.deposits], ["l", state.loans], ["i", state.investments]].forEach(function (p) {
+  [["h", state.holdings], ["d", state.deposits], ["l", state.loans], ["i", state.investments], ["c", state.collections]].forEach(function (p) {
     const alive = {};
     (p[1] || []).forEach(function (x) { alive[x.id] = 1; });
     const next = uiFold[p[0]].filter(function (id) { return alive[id]; });
