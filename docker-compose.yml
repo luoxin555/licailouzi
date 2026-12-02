@@ -1,0 +1,26 @@
+# 財PFM 理财记账 · 绿联 NAS Docker Compose
+# 用法：把整个压缩包解到 NAS 的某个共享文件夹，比如 /volume1/docker/caipfm，
+#       在该目录执行 docker compose up -d（或绿联「Docker → 项目 → 新建」选这个文件）。
+services:
+  caipfm:
+    build: .
+    image: caipfm:2026-11-20.108
+    container_name: caipfm
+    restart: unless-stopped
+    ports:
+      # 左边是 NAS 上的端口，被占用就改成 18080 之类
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      PORT: "8080"
+      DATA_DIR: /data
+    volumes:
+      # 账本（state.json + backups/）就存在这个宿主机目录里，备份/迁移直接拷它
+      # 左边换成你自己 NAS 上的路径，例如 /volume1/docker/caipfm/data
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
