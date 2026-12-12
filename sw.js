@@ -2,17 +2,18 @@
  * 策略：首屏 network-first（保证更新能落地，离线回退缓存），静态资源 cache-first。
  * 行情接口（跨域 JSONP）一律直连网络，不缓存；离线时由页面降级为手动录入。
  */
-const VERSION = "2026-11-20.108";
+const VERSION = "2026-11-20.115";
 const CACHE = "licai-jizhang-" + VERSION;
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon-180.png",
-  "./icons/favicon-32.png"
+  "./icons/icon-192.png?v=115",
+  "./icons/icon-512.png?v=115",
+  "./icons/icon-maskable-512.png?v=115",
+  "./icons/icon-maskable-1024.png?v=115",
+  "./icons/apple-touch-icon-180.png?v=115",
+  "./icons/favicon-32.png?v=115"
 ];
 
 self.addEventListener("install", function (e) {

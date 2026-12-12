@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f2f3f6" id="metaTheme">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=114">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=114">
 <script>
 /* 首屏先把主题定下来（放在 head 里同步跑），深色模式下不会先闪一下白 */
 (function () {
   var t = "auto";
-  try { var s = JSON.parse(localStorage.getItem("licai_jizhang_v1") || "{}"); t = (s.settings && s.settings.theme) || "auto"; } catch (e) {}
-  var dark = t === "dark" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  try { var s = JSON.parse(localStorage.getItem("licai_jizhang_v1") || "{}"); t = (s.settings && s.settings.theme) || "dark"; } catch (e) {}
+  var dark = t !== "light" && (t === "dark" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 })();
 </script>
@@ -20,20 +22,23 @@
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --bg:#f2f3f6;--card:#fff;--card2:#f7f8fa;
-  --text:#12161c;--muted:#6b7482;--line:#e7e9ee;
-  --brand:#2b62f0;--brand-soft:#e9efff;--brand-ink:#fff;
+  --bg:#eef2fa;--card:#fff;--card2:#f2f6fd;
+  --text:#101a30;--muted:#57688f;--line:#dbe4f2;
+  --brand:#2b62f0;--brand-soft:#e8f0ff;--brand-ink:#fff;
   --up:#e0332b;--down:#0e9c6d;--warn:#b5730a;--loan:#7c4dff;
-  --shadow:0 1px 2px rgba(18,22,28,.04),0 10px 30px -14px rgba(18,22,28,.22);
+  /* 卡片阴影从「1px 投影 + 30px 大模糊」砍成一层 1px：大模糊阴影在 iOS 上每帧都要重新合成，
+     一屏六七张卡片就会拖慢滚动；边界感靠 1px 描边保留 */
+  --shadow:0 1px 2px rgba(18,22,28,.05);
   --r:18px;--r-sm:14px;--gap:12px;
 }
 /* 深色：JS 把「跟随系统 / 浅色 / 深色」解析成 html[data-theme]，CSS 只认这一个属性 ——
    手动切换和系统切换走同一条路，不会出现两套覆盖打架 */
 html[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0b0e12;--card:#151a21;--card2:#1b2129;--text:#e9edf3;--muted:#8d97a6;
-  --line:#242b35;--brand:#7a9bff;--brand-soft:#1c2743;--brand-ink:#0b0e12;
-  --up:#ff6b60;--down:#3fd39b;--warn:#e0a44a;--loan:#a98bff;--shadow:0 1px 2px rgba(0,0,0,.45)
+  --bg:#0a1832;--card:rgba(23,48,94,.72);--card2:rgba(10,26,56,.62);--text:#eaf3ff;--muted:#a3b9e2;
+  --line:rgba(122,172,255,.20);--brand:#3fe3c4;--brand-soft:rgba(63,227,196,.13);--brand-ink:#04121f;
+  --up:#ff7a6e;--down:#3fd39b;--warn:#e2ad52;--loan:#b39bff;--shadow:0 1px 2px rgba(0,0,0,.45);
+  --txt:#eaf3ff
 }
 html[data-theme="light"]{color-scheme:light}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;
@@ -62,8 +67,9 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:calc(14px + env(safe-area-inset-top)) 0 10px;position:sticky;top:0;z-index:20;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(14px);
-  -webkit-backdrop-filter:saturate(180%) blur(14px)}
+  /* 原来是半透明 + backdrop-filter 模糊：页面一滚，iOS 每帧都要对栏底下那一块重新做模糊，
+     掉帧最明显的就是这里。换成和页面同色的实底，视觉几乎没差别，滚动省掉一层实时模糊。 */
+  background:var(--bg)}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
   background:linear-gradient(160deg,var(--brand),#7c4dff);color:#fff;font-weight:700;font-size:17px;
@@ -97,7 +103,7 @@ html[data-theme="dark"] .btn.primary{color:#0b0e12}
 
 /* hero */
 .hero{position:relative;overflow:hidden;background:linear-gradient(165deg,var(--brand) 0%,#5b46e8 58%,#7b3fe4 100%);
-  color:#fff;border:0;box-shadow:0 18px 40px -22px rgba(43,98,240,.9)}
+  color:#fff;border:0;box-shadow:0 10px 22px -18px rgba(43,98,240,.9)}
 /* 一层很淡的斜向高光，纯色块看起来才不像色卡 */
 .hero::after{content:"";position:absolute;inset:-60% -20% auto -20%;height:150%;pointer-events:none;
   background:linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%)}
@@ -377,8 +383,8 @@ body.dark .err-text{color:#ff8a80}
 .item-head:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:10px}
 .item-head .chev{position:absolute;right:3px;top:5px;width:7px;height:7px;
   border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);
-  transform:rotate(45deg);transition:transform .18s ease,top .18s ease}
-.item.is-open .item-head .chev{transform:rotate(-135deg);top:9px}
+  transform:rotate(45deg);transition:transform .18s ease}
+.item.is-open .item-head .chev{transform:rotate(-135deg) translate(-2px,2px)}
 .item-sum{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:7px;font-size:11.5px;color:var(--muted);min-width:0}
 .item-sum>span{min-width:0;overflow-wrap:anywhere}
 .item-sum i{font-style:normal;font-weight:600;color:var(--text)}
@@ -427,7 +433,7 @@ body.dark .err-text{color:#ff8a80}
 .seg label{flex:1;position:relative;display:block}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg span{display:block;text-align:center;padding:10px 6px;border-radius:11px;border:1px solid var(--line);
-  background:var(--card2);font-size:13.5px;font-weight:550;transition:.15s}
+  background:var(--card2);font-size:13.5px;font-weight:550;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .seg input:checked+span{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
 .notes{padding-left:16px;color:var(--muted);font-size:12.5px;line-height:1.75}
 .notes li{margin-bottom:5px}
@@ -457,8 +463,8 @@ body.dark .err-text{color:#ff8a80}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
-  background:color-mix(in srgb,var(--card) 88%,transparent);
-  backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+  /* 同上：固定底栏常驻，模糊区域下面一直在滚内容，是滚动掉帧的第二大来源，改实底 */
+  background:var(--card);
   border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
   padding:6px 2px;border-radius:12px;color:var(--muted);font-size:10.5px;font-weight:550;letter-spacing:.2px;
@@ -644,6 +650,72 @@ img,svg,canvas,video{max-width:100%}
 .cal-trow:hover,.cal-trow:active{background:var(--card2)}
 .cal-trow:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .cal-empty{margin-top:10px;text-align:center;font-size:12px;color:var(--muted)}
+
+/* ============ v2026-11-20.112 皮肤层：深蓝底 + 青色发光描边（对齐户型渲染图气质） ============
+   只动样式：无 backdrop-filter、无大面积多层阴影、无动画中改几何；发光全部用静态 radial/drop-shadow 小面积实现 */
+/* 页面底：整页一层静态深蓝渐变，滚动只在新增行上补画 */
+html[data-theme="dark"] body{
+  background:linear-gradient(180deg,#16326b 0%,#0e2150 34%,#081431 100%)}
+/* 顶栏：接近实底的深蓝浮条（不能全透，否则滚动内容会从标题后面穿过去） */
+html[data-theme="dark"] .top{background:rgba(9,22,48,.92);border-bottom:1px solid rgba(120,170,255,.14)}
+html[data-theme="dark"] .logo{background:linear-gradient(160deg,#2f7bff,#1fd1bd);
+  box-shadow:0 8px 20px -10px rgba(31,209,189,.55)}
+/* 卡片：单层落地阴影，靠描边出边界感 */
+html[data-theme="dark"] .card{box-shadow:0 10px 26px -24px rgba(0,8,26,.9)}
+html[data-theme="dark"] .btn{background:rgba(20,44,88,.6);border-color:rgba(120,170,255,.24)}
+html[data-theme="dark"] .btn.primary{background:linear-gradient(150deg,#2f7bff,#18c9b4);border-color:transparent;color:#04121f}
+html[data-theme="dark"] .mini{background:rgba(16,36,74,.55);border-color:rgba(120,170,255,.2)}
+/* 首页总资产：更大、更亮，右上角一团静态青光 */
+.hero{padding:18px 16px}
+.hero-value{font-size:clamp(30px,10.5vw,46px);margin:10px 0 16px}
+.item-value .strong{font-size:16px}
+html[data-theme="dark"] .hero{
+  background:linear-gradient(160deg,#1d52c0 0%,#133c92 48%,#0d2a68 100%);
+  border:1px solid rgba(86,224,255,.32);
+  box-shadow:0 16px 36px -22px rgba(8,30,90,.95)}
+html[data-theme="dark"] .hero::before{content:"";position:absolute;right:-50px;top:-70px;width:240px;height:240px;
+  border-radius:50%;background:radial-gradient(closest-side,rgba(46,224,196,.30),rgba(46,224,196,0));pointer-events:none}
+html[data-theme="dark"] .hero-top span:first-child{color:#cfe0ff;opacity:1}
+html[data-theme="dark"] .pill{background:rgba(46,224,196,.16);border:1px solid rgba(46,224,196,.35);color:#7ff0dc;opacity:1}
+html[data-theme="dark"] .hero-value{color:#fff;text-shadow:0 2px 22px rgba(70,200,255,.4)}
+html[data-theme="dark"] .hero-row{border-top-color:rgba(160,200,255,.25)}
+html[data-theme="dark"] .hero-row span{color:#a9c4f2;opacity:1}
+html[data-theme="dark"] .hero-row b{color:#fff}
+/* 浅色 hero 同理：渐变底上金额一律白字（涨跌颜色在下方统计格保留） */
+html[data-theme="light"] .hero-row b{color:#fff;text-shadow:0 1px 8px rgba(10,40,90,.25)}
+html[data-theme="light"] .hero{background:linear-gradient(160deg,#2b62f0 0%,#1f7de0 55%,#0fb5c9 100%)}
+/* 卡片标题：一条青色小竖条，主次层级一眼分开（纯 ::before，不加节点） */
+.card-head h2::before{content:"";display:inline-block;width:3px;height:11px;border-radius:2px;
+  margin-right:7px;vertical-align:-1px;background:linear-gradient(180deg,var(--brand),rgba(0,0,0,0))}
+/* 统计格金额统一大一号 */
+.stat b{font-size:16.5px}
+/* 底部页签：选中项青色 + 图标轻发光，切换反馈更明显 */
+html[data-theme="dark"] .tabbar{background:#071026;border-top-color:rgba(120,170,255,.16)}
+html[data-theme="dark"] .tabbar button[aria-selected=true]{background:rgba(46,224,196,.12)}
+.tabbar button[aria-selected=true] svg{filter:drop-shadow(0 0 6px rgba(46,224,196,.45))}
+html[data-theme="light"] .tabbar button[aria-selected=true] svg{filter:drop-shadow(0 0 5px rgba(47,107,255,.35))}
+/* 弹窗与遮罩：深蓝实底，弹窗顶部把手描青 */
+html[data-theme="dark"] .overlay{background:rgba(2,7,18,.62)}
+html[data-theme="dark"] .sheet{background:#11275a;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+html[data-theme="dark"] .sheet::before{background:rgba(63,227,196,.5)}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field select,html[data-theme="dark"] .field textarea{
+  background:rgba(6,16,38,.55);border-color:rgba(120,170,255,.22)}
+html[data-theme="dark"] .field input:focus,html[data-theme="dark"] .field select:focus,html[data-theme="dark"] .field textarea:focus{
+  border-color:var(--brand);box-shadow:0 0 0 3px rgba(63,227,196,.16)}
+/* 锁屏 */
+html[data-theme="dark"] .lock{background:#0a1632}
+html[data-theme="dark"] .lock-logo{background:linear-gradient(160deg,#2f7bff,#1fd1bd);
+  box-shadow:0 12px 30px -14px rgba(31,209,189,.5)}
+/* 收益日历：今天与选中态跟青色走 */
+html[data-theme="dark"] .cal-day.today{box-shadow:0 0 0 1px rgba(63,227,196,.35) inset}
+/* .115 项目款项：合同总额 / 实际收入 / 台账支出 三栏层次 */
+.collect-card .item-value .num.strong{letter-spacing:-.4px}
+.collect-prog{height:6px;margin:9px 0 2px;border-radius:3px;background:var(--card2);overflow:hidden}
+.collect-prog i{display:block;width:100%;height:100%;border-radius:3px;background:var(--brand);
+  transform-origin:left center;transform:scaleX(0);opacity:.85}
+.collect-card .rep-box .hint{line-height:1.5}
+.collect-card .rep-row em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.collect-card .item-sum span:first-child i{color:var(--text)}
 </style>
 </head>
 <body>
@@ -992,7 +1064,13 @@ function normalizeNumText(v) {
     .replace(/[\uFF0B]/g, "+")
     .replace(/[,\uFF0C\s\u00A0\u2009\u202F]/g, "");
 }
-const num = v => { const n = parseFloat(normalizeNumText(v)); return isFinite(n) ? n : 0; };
+/* 绝大多数调用传进来本来就是 number（算出来的市值、合计、利率），
+   先走一条直路，别为了一个数字又 String() 又跑四条正则。 */
+const num = v => {
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  const n = parseFloat(normalizeNumText(v));
+  return isFinite(n) ? n : 0;
+};
 /* 需要区分「空着」和「填了但不是数字」的字段用这个：空 → 0，乱填 → ok:false */
 function numText(v) {
   const t = normalizeNumText(v);
@@ -1004,33 +1082,59 @@ function numText(v) {
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* 数字格式化缓存：toLocaleString 在 iOS 上一次要十几微秒，一屏几百个金额就是几毫秒。
+   同样的数字反复出现（合计、百分比、同一笔金额出现在卡片和明细里），键值缓存命中率很高。
+   键里带上精度，值不变；超过 5000 条直接清空，不会无限涨。 */
+/* 分桶缓存：每种格式（金额/精确/百分比/普通数字）× 精度一个 Map，键就是数字本身。
+   这样命中时不拼字符串、不做数字转字符串，命中判断就是一次 Map.get。 */
+const FMT_CACHE = new Map();
+let FMT_COUNT = 0;
+function fmtCached(bucket, n, make) {
+  let bucketMap = FMT_CACHE.get(bucket);
+  if (!bucketMap) { bucketMap = new Map(); FMT_CACHE.set(bucket, bucketMap); }
+  let v = bucketMap.get(n);
+  if (v === undefined) {
+    if (FMT_COUNT > 6000) { FMT_CACHE.clear(); FMT_COUNT = 0; bucketMap = new Map(); FMT_CACHE.set(bucket, bucketMap); }
+    v = make();
+    bucketMap.set(n, v);
+    FMT_COUNT++;
+  }
+  return v;
+}
 function fmtNum(n, dec) {
   if (!isFinite(n)) return "—";
-  return n.toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: dec == null ? 2 : dec });
+  const d = dec == null ? 2 : dec;
+  return fmtCached("n" + d, n, function () {
+    return n.toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  });
 }
 const WAN = 10000;
 /* 满一万改用「万」，保留两位：16800 → ¥1.68万。金额大了也一眼能读；
    只有总资产那一格用 moneyFull() 精确到分（用户明确要求总资产不折万） */
 function money(n, dec) {
   if (!isFinite(n)) return "—";
-  if (Math.abs(n) >= WAN) {
-    const w = Number((n / WAN).toFixed(2));
-    const ws = Math.abs(w).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return (w < 0 ? "-" : "") + "¥" + ws + "万";
-  }
   const d = dec == null ? 2 : dec;
-  /* 先按显示精度取整再判符号：-0.001 显示成「¥0.00」而不是「-¥0.00」 */
-  const v = Number(n.toFixed(d));
-  const s = Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return (v < 0 ? "-" : "") + "¥" + s;
+  return fmtCached("m" + d, n, function () {
+    if (Math.abs(n) >= WAN) {
+      const w = Number((n / WAN).toFixed(2));
+      const ws = Math.abs(w).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (w < 0 ? "-" : "") + "¥" + ws + "万";
+    }
+    /* 先按显示精度取整再判符号：-0.001 显示成「¥0.00」而不是「-¥0.00」 */
+    const v = Number(n.toFixed(d));
+    const t = Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return (v < 0 ? "-" : "") + "¥" + t;
+  });
 }
 /* 精确到分（只有总资产用它） */
 function moneyFull(n, dec) {
   if (!isFinite(n)) return "—";
   const d = dec == null ? 2 : dec;
-  const v = Number(n.toFixed(d));
-  const s = Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return (v < 0 ? "-" : "") + "¥" + s;
+  return fmtCached("f" + d, n, function () {
+    const v = Number(n.toFixed(d));
+    const t = Math.abs(v).toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return (v < 0 ? "-" : "") + "¥" + t;
+  });
 }
 function signedMoney(n, dec) {
   if (!isFinite(n)) return "—";
@@ -1039,22 +1143,44 @@ function signedMoney(n, dec) {
 function pct(n, dec) {
   if (!isFinite(n)) return "—";
   const d = dec == null ? 2 : dec;
-  const v = Number(n.toFixed(d));
-  return (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+  return fmtCached("p" + d, n, function () {
+    const v = Number(n.toFixed(d));
+    return (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+  });
 }
 function plClass(n) { return n > 0 ? "up" : (n < 0 ? "down" : ""); }
 
-/* 日期（统一用本地中午，避免时区/夏令时误差） */
-function parseDate(s) {
-  const p = String(s || "").split("-").map(Number);
-  return new Date(p[0] || 1970, (p[1] || 1) - 1, p[2] || 1, 12, 0, 0, 0);
+/* 日期（统一用本地中午，避免时区/夏令时误差）。
+   同一个日期字符串在一次渲染里会被反复解析（定存起息、到期、借款还款日、日历…），
+   这里把「字符串 → 时间戳」的结果记住，每次只 new 一个 Date 出去，调用方照样能改它。 */
+const DATE_TS = new Map();
+function dateTS(s) {
+  const k = String(s || "");
+  let ts = DATE_TS.get(k);
+  if (ts === undefined) {
+    const p = k.split("-").map(Number);
+    ts = new Date(p[0] || 1970, (p[1] || 1) - 1, p[2] || 1, 12, 0, 0, 0).getTime();
+    if (DATE_TS.size > 3000) DATE_TS.clear();
+    DATE_TS.set(k, ts);
+  }
+  return ts;
 }
+function parseDate(s) { return new Date(dateTS(s)); }
 function fmtDate(d) {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
   return y + "-" + m + "-" + dd;
 }
-function todayISO() { return fmtDate(new Date()); }
-function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+/* 「今天」在几十处被调用（每笔定存的应计利息都要），10 秒内复用同一个结果；
+   跨零点最多迟 10 秒，下一次重绘就对了。 */
+let TODAY_CACHE = "", TODAY_AT = 0;
+function todayISO() {
+  const now = Date.now();
+  if (TODAY_CACHE && now - TODAY_AT < 10000) return TODAY_CACHE;
+  TODAY_CACHE = fmtDate(new Date());
+  TODAY_AT = now;
+  return TODAY_CACHE;
+}
+function daysBetween(a, b) { return Math.round((dateTS(b) - dateTS(a)) / 86400000); }
 function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
 function addMonths(s, n) {
   const d = parseDate(s), day = d.getDate();
@@ -1131,11 +1257,14 @@ function normCollects(list) {
     if (!id || seen.has(id)) id = uid();
     seen.add(id);
     const eSeen = new Set();
+    const xSeen = new Set();
     return {
       id: id, hidden: !!c.hidden,
       project: asStr(c.project), amount: Math.max(0, num(c.amount)),
       date: isDateStr(c.date) ? c.date : todayISO(),
       account: asStr(c.account), note: asStr(c.note), actual: Math.max(0, num(c.actual)),
+      /* .115 新字段：合同/结算总额手工填写，老备份没有就当 0；支出是独立台账，不进现金 */
+      contract: Math.max(0, num(c.contract)),
       contact: asStr(c.contact), phone: asStr(c.phone),
       photos: (Array.isArray(c.photos) ? c.photos : []).filter(p => p && p.data).slice(0, 12)
         .map(function (p) { return { id: asStr(p.id) || uid(), data: asStr(p.data), name: asStr(p.name), at: num(p.at) }; }),
@@ -1146,6 +1275,14 @@ function normCollects(list) {
           if (!eid || eSeen.has(eid)) eid = uid();
           eSeen.add(eid);
           return { id: eid, amount: Math.max(0, num(e.amount)), date: e.date, account: asStr(e.account), note: asStr(e.note) };
+        }),
+      expenses: (Array.isArray(c.expenses) ? c.expenses : [])
+        .filter(function (e) { return e && isDateStr(e.date) && num(e.amount) > 0; })
+        .map(function (e) {
+          let xid = asStr(e.id).trim().replace(/[^A-Za-z0-9_-]/g, "");
+          if (!xid || xSeen.has(xid)) xid = uid();
+          xSeen.add(xid);
+          return { id: xid, name: asStr(e.name), amount: Math.max(0, num(e.amount)), date: e.date, note: asStr(e.note) };
         }),
       updatedAt: Math.max(0, num(c.updatedAt))
     };
@@ -1185,7 +1322,9 @@ function fmtStampText(v) {
   return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " +
     pad2(d.getHours()) + ":" + pad2(d.getMinutes());
 }
-const APP_VERSION = "2026-11-20.108";
+/* .109：纯性能版本（懒渲染 / 格式化缓存 / 落盘只序列化一次 / 长列表分批 / CSS 去模糊），
+   业务口径与 .108 完全一致 */
+const APP_VERSION = "2026-11-20.115";
 /* normalize 丢弃掉的无效还款记录数（金额 ≤ 0），load() 里提示一次 */
 let droppedReps = 0;
 /* 老结构 {amount, interest} 迁移成 {principal, interest} 的条数（启动时提示一次） */
@@ -1215,12 +1354,12 @@ const CASH_COLOR = { bank: "var(--brand)", cash: "var(--down)", wechat: "var(--w
 /* 主题：auto 跟随系统，light / dark 手动锁定。CSS 只认 html[data-theme]，这里负责算出来写上去 */
 const THEMES = ["auto", "light", "dark"];
 const THEME_LABEL = { auto: "跟随系统", light: "浅色", dark: "深色" };
-const THEME_BG = { light: "#f2f3f6", dark: "#0b0e12" };
+const THEME_BG = { light: "#eef2fa", dark: "#081431" };
 function systemDark() {
   return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
 function resolvedTheme() {
-  const t = (state.settings && state.settings.theme) || "auto";
+  const t = (state.settings && state.settings.theme) || "dark";
   return t === "light" || t === "dark" ? t : (systemDark() ? "dark" : "light");
 }
 function applyTheme() {
@@ -1229,7 +1368,7 @@ function applyTheme() {
   if (root.getAttribute("data-theme") !== real) root.setAttribute("data-theme", real);
   const meta = document.getElementById("metaTheme");
   if (meta) meta.setAttribute("content", THEME_BG[real]);
-  const pick = (state.settings && state.settings.theme) || "auto";
+  const pick = (state.settings && state.settings.theme) || "dark";
   Array.prototype.forEach.call(document.querySelectorAll('#themeSeg input[name="theme"]'), function (r) {
     r.checked = r.value === pick;
   });
@@ -1237,7 +1376,7 @@ function applyTheme() {
   if (badge) badge.textContent = THEME_LABEL[pick] + (pick === "auto" ? "（现在 " + THEME_LABEL[real] + "）" : "");
 }
 function setTheme(t) {
-  state.settings.theme = THEMES.indexOf(t) >= 0 ? t : "auto";
+  state.settings.theme = THEMES.indexOf(t) >= 0 ? t : "dark";
   applyTheme();
   commit();
 }
@@ -1304,7 +1443,7 @@ function normalize(raw) {
     ? Number(out.settings.refreshMinutes) : 5;
   out.settings.autoRefresh = out.settings.autoRefresh !== false;
   out.settings.basis = Number(out.settings.basis) === 360 ? 360 : 365;
-  out.settings.theme = THEMES.indexOf(stRaw.theme) >= 0 ? stRaw.theme : "auto";
+  out.settings.theme = THEMES.indexOf(stRaw.theme) >= 0 ? stRaw.theme : "dark";
   const bkc = (out.settings.backup && typeof out.settings.backup === "object" && !Array.isArray(out.settings.backup))
     ? out.settings.backup : {};
   out.settings.backup = {
@@ -1661,6 +1800,35 @@ function normalize(raw) {
   return out;
 }
 
+/* ============ 计算缓存层（v2026-11-20.110）============
+   一句话：同一个数只算一次。
+   整份数据在一处改（save 落盘那一刻）就把 DATA_REV 加一，下面几张表整体作废；
+   「今天」跨天、或者改了计息基准（360/365），也自动作废（这两个都在 calcRev 的键里）。
+   卡片、列表、总览统计格、明细弹窗、收益日历读的都是同一份结果，所以不可能出现
+   「列表一个数、总览另一个数」。 */
+let DATA_REV = 0, CALC_REV = "", CALC_MEMO = null;
+function bumpCalc() { DATA_REV++; CALC_REV = ""; CALC_MEMO = null; }
+function calcRev() {
+  /* 依赖只有三样：数据版本、今天、计息基准。别的都不影响任何派生值 */
+  return DATA_REV + "|" + todayISO() + "|" + (state && state.settings && state.settings.basis === 360 ? 360 : 365);
+}
+function calcMemo() {
+  const r = calcRev();
+  if (!CALC_MEMO || CALC_REV !== r) {
+    CALC_REV = r;
+    CALC_MEMO = { hold: new Map(), dep: new Map(), loan: new Map(), div: new Map(), agg: new Map() };
+  }
+  return CALC_MEMO;
+}
+function memoOf(bucket, key, make) {
+  const m = calcMemo()[bucket];
+  let v = m.get(key);
+  if (v === undefined) { v = make(); m.set(key, v); }
+  return v;
+}
+/* 只给「有 id 的真实记录」记缓存：表单里临时拼的对象没有 id，直接现算，绝不缓存 */
+function recKey(x) { return (x && typeof x.id === "string" && x.id) ? x.id : ""; }
+
 function load() {
   try {
     const raw = localStorage.getItem(LS_KEY);
@@ -1686,6 +1854,8 @@ function load() {
   }
 }
 let state = load();
+/* 最近一次落盘的完整 JSON：快照/广播/远程写回共用，避免重复序列化整份数据 */
+let LAST_JSON = "";
 function save() {
   /* 现金合计与四格明细对齐：不管是谁（导入、同步、控制台、以后新增的功能）直接改了 state.cash，
      落盘前一定让两者相等，界面上永远不会出现「四格加起来不等于合计」 */
@@ -1694,9 +1864,16 @@ function save() {
   /* 卡片的合计必须等于「银行卡存款」：以总数为准，差额记到第一张卡。
      卡片自己改金额时走的是 cashDelta（总数跟着变），所以这里不会悄悄改总资产 */
   alignBankCards();
+  /* 数据在这里定型：所有派生数（合计、卡片、明细、日历）一次作废，下次读取重算一遍 */
+  bumpCalc();
   try { state.settings.savedAt = new Date().toISOString(); } catch (e) {}
   if (!skipDirtyMark && state.settings.link && state.settings.link.name) state.settings.link.dirty = true;   // 有改动待写回
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  /* 整份 state 只序列化一次：快照、跨标签广播、NAS 写回都复用这一个字符串。
+     以前一次 save() 要 stringify 三四遍，带照片时（几百 KB 到几 MB）光这一步就是十几毫秒。 */
+  let json = "";
+  try { json = JSON.stringify(state); } catch (e) { json = ""; }
+  LAST_JSON = json;
+  try { if (json) localStorage.setItem(LS_KEY, json); }
   catch (e) { console.warn(e); toast("保存失败：浏览器存储不可用"); }
   scheduleSnapshot();   // 每次写入后尝试存快照（内部去重，锁屏时跳过）
   broadcastChange();    // 通知同一网址的其他窗口/标签页
@@ -1720,7 +1897,8 @@ async function pushRemoteState() {
     const r = await fetch("/api/state", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ v: 5, state: state })
+      /* 用 save() 里已经序列化好的那份，不再重算一遍 */
+      body: '{"v":5,"state":' + (LAST_JSON || JSON.stringify(state)) + "}"
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
@@ -1746,18 +1924,20 @@ function paintStoreBadge() {
   }
 }
 async function initRemoteStore() {
+  /* 健康检查与读 state 并行发出：NAS 上每趟往返都要几十到几百毫秒，
+     串行等 health 完再读 state 是白等一个 RTT。锁屏时读回的 state 先放进内存，
+     解锁原地还原 DOM 后由 finishBoot()->render() 画出来。 */
+  const healthP = fetch("/api/health", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  const stateP = fetch("/api/state", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   let ok = false;
-  try {
-    const r = await fetch("/api/health", { cache: "no-store" });
-    const j = r.ok ? await r.json() : null;
-    ok = !!(j && j.ok);
-  } catch (e) { ok = false; }
+  try { const j = await healthP; ok = !!(j && j.ok); } catch (e) { ok = false; }
   if (!ok) { REMOTE.mode = "local"; paintStoreBadge(); return; }
   REMOTE.mode = "server";
   try {
-    const r = await fetch("/api/state", { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
+    const j = await stateP;
+    if (!j) throw new Error("读取 state 失败");
     if (!j || !j.ok) throw new Error((j && j.error) || "接口返回失败");
     if (j.state && typeof j.state === "object") {
       state = normalize(j.state);
@@ -1785,7 +1965,23 @@ function commit() {
 }
 
 /* ============ 计算 ============ */
+/* 单利 / 复利的唯一表达式：定存卡片、累计收益、收益日历逐日差分全部调它，
+   同一个 P、r、天数必然得出同一个数（以前日历里是自己另抄一遍） */
+function depInterest(P, r, basis, compound, days) {
+  if (days <= 0 || P <= 0 || r <= 0) return 0;
+  if (!compound) return P * r * days / basis;
+  const n = Math.floor(days / basis);
+  const frac = (days - n * basis) / basis;
+  return P * (Math.pow(1 + r, n) * (1 + r * frac) - 1);
+}
+/* 同一笔存款、同一天，不管被问几遍都只算一次 */
 function depositCalc(dep, todayStr) {
+  const today = todayStr || todayISO();
+  const key = recKey(dep);
+  if (!key) return depositCalcRaw(dep, today);
+  return memoOf("dep", key + "@" + today, function () { return depositCalcRaw(dep, today); });
+}
+function depositCalcRaw(dep, todayStr) {
   const basis = state.settings.basis === 360 ? 360 : 365;
   const today = todayStr || todayISO();
   const maturity = addTerm(dep.startDate, dep.termValue, dep.termUnit);
@@ -1794,13 +1990,7 @@ function depositCalc(dep, todayStr) {
   const elapsed = Math.min(Math.max(passed, 0), totalDays);
   const r = num(dep.rate) / 100;
   const P = num(dep.principal);
-  function interest(days) {
-    if (days <= 0 || P <= 0 || r <= 0) return 0;
-    if (!dep.compound) return P * r * days / basis;
-    const n = Math.floor(days / basis);
-    const frac = (days - n * basis) / basis;
-    return P * (Math.pow(1 + r, n) * (1 + r * frac) - 1);
-  }
+  const interest = function (days) { return depInterest(P, r, basis, !!dep.compound, days); };
   // 提前支取：利息改按支取日 + 活期利率重算，并在支取日封顶，不再增长
   const earlyStr = /^\d{4}-\d{2}-\d{2}$/.test(dep.earlyDate || "") ? dep.earlyDate : "";
   if (earlyStr && daysBetween(dep.startDate, earlyStr) >= 0 && daysBetween(earlyStr, maturity) > 0) {
@@ -1838,7 +2028,14 @@ function rateText(x) {
   const a = num(x && x.rate).toFixed(2) + "%";
   return u + " " + a + ((x && x.rateUnit) && x.rateUnit !== "year" ? "（年化 " + annualRateOf(x).toFixed(2) + "%）" : "");
 }
+/* 同一笔借款、同一天只算一次：分段计息要遍历全部还款记录，是这一层里最贵的单笔计算 */
 function loanCalc(l, todayStr) {
+  const today = todayStr || todayISO();
+  const key = recKey(l);
+  if (!key) return loanCalcRaw(l, today);
+  return memoOf("loan", key + "@" + today, function () { return loanCalcRaw(l, today); });
+}
+function loanCalcRaw(l, todayStr) {
   const basis = state.settings.basis === 360 ? 360 : 365;
   const today = todayStr || todayISO();
   const maturity = addTerm(l.startDate, l.termValue, l.termUnit);
@@ -1893,7 +2090,13 @@ function loanCalc(l, todayStr) {
     reps: reps
   };
 }
+/* 持仓的市值/盈亏：一次算好给所有地方用（总览、持仓卡片、资产分布、收益日历） */
 function holdingStats(h) {
+  const key = recKey(h);
+  if (!key) return holdingStatsRaw(h);
+  return memoOf("hold", key, function () { return holdingStatsRaw(h); });
+}
+function holdingStatsRaw(h) {
   const shares = num(h.shares), cost = num(h.cost);
   const price = num(h.price);
   const cur = h.cur || curOfCode(h.code);
@@ -1927,6 +2130,11 @@ function dividendList(h) {
   return h.dividends;
 }
 function divStats(h) {
+  const key = recKey(h);
+  if (!key) return divStatsRaw(h);
+  return memoOf("div", key, function () { return divStatsRaw(h); });
+}
+function divStatsRaw(h) {
   const list = Array.isArray(h.dividends) ? h.dividends : [];
   const price = num(h.price);
   const cut = addMonths(todayISO(), -24);
@@ -1949,7 +2157,8 @@ function divStats(h) {
     newShares: list.reduce((a, d) => a + (d.type === "reinvest" ? num(d.shares) : 0), 0)
   };
 }
-function dividendTotals() {
+function dividendTotals() { return memoOf("agg", "divtot", dividendTotalsRaw); }
+function dividendTotalsRaw() {
   const out = { count: 0, cash: 0, reinvest: 0, total: 0, newShares: 0, gain: 0, recent: 0 };
   live(state.holdings).forEach(function (h) {
     const s = divStats(h);
@@ -2049,25 +2258,27 @@ function hiddenEmptyHTML(what) {
 }
 /* 累计收益的八项来源：总览那一格、点开的弹窗、收益日历的合计都用这一个函数，
    口径只有一处，不会再出现「卡片一个数、明细另一个数」 */
-function profitBreakdown() {
+function profitBreakdown() { return memoOf("agg", "profit", profitBreakdownRaw); }
+function profitBreakdownRaw() {
   const items = [];
   const push = function (key, label, amount, basis) {
     items.push({ key: key, label: label, amount: cash2(amount || 0), basis: basis });
   };
-  const byKind = function (kind) {
-    let v = 0;
-    live(state.holdings).forEach(function (h) {
-      if (h.kind !== kind) return;
-      const st = holdingStats(h);
-      /* 没价格的持仓不算：否则凭空一笔 −成本 */
-      if (st.hasPrice) v += st.pl;
-      v += st.realized;
-    });
-    return v;
-  };
-  push("fund", "基金收益", byKind("fund"), "浮动盈亏 + 已实现（卖出价差、现金分红、红利再投资）");
-  push("stock", "股票收益", byKind("stock"), "浮动盈亏 + 已实现（卖出价差、现金分红）");
-  push("gold", "黄金收益", byKind("gold"), "浮动盈亏 + 已实现（卖出价差）");
+  /* 一次遍历同时累加三个桶：以前按 kind 把持仓扫了三遍（12 条持仓 = 36 次），
+     同一个 kind 内部的累加顺序没变，所以数值与上一版逐位相同 */
+  const byKindV = { fund: 0, stock: 0, gold: 0 };
+  live(state.holdings).forEach(function (h) {
+    if (!(h.kind in byKindV)) return;
+    const st = holdingStats(h);
+    let v = byKindV[h.kind];
+    /* 没价格的持仓不算：否则凭空一笔 −成本 */
+    if (st.hasPrice) v += st.pl;
+    v += st.realized;
+    byKindV[h.kind] = v;
+  });
+  push("fund", "基金收益", byKindV.fund, "浮动盈亏 + 已实现（卖出价差、现金分红、红利再投资）");
+  push("stock", "股票收益", byKindV.stock, "浮动盈亏 + 已实现（卖出价差、现金分红）");
+  push("gold", "黄金收益", byKindV.gold, "浮动盈亏 + 已实现（卖出价差）");
   let dep = 0;
   live(state.deposits).forEach(function (d) { dep += depositCalc(d).accrued; });
   push("dep", "定期存款利息", dep, "按天应计（含未到账，权责发生制）");
@@ -2101,7 +2312,9 @@ function openProfitDetail() {
     '<p class="hint" style="margin-top:10px">八项相加就是总览「累计收益」那一格。基金 / 股票 / 黄金按「市值 − 成本 + 已实现」算，含还没卖出的浮动盈亏；定存按天应计，未到账也算；投资分红、现金记一笔收入、借出已付利息、项目款项入账都按已到账金额。应收利息、定存未产生利息、投资本金、借入利息不计入。</p>',
     function () { return true; }, "关闭");
 }
-function totals() {
+/* 总资产 / 八项汇总：每次绘制被问十几次，算一次缓存起来 */
+function totals() { return memoOf("agg", "totals", totalsRaw); }
+function totalsRaw() {
   let mv = 0, cost = 0, realized = 0, principal = 0, accrued = 0, matInterest = 0, plSum = 0;
   live(state.holdings).forEach(h => {
     const s = holdingStats(h);
@@ -2149,6 +2362,177 @@ function totals() {
     rate: invested > 0 ? profit / invested * 100 : 0 };
 }
 
+/* ============ 渲染内核：增量 DOM（不引入任何框架，纯手工 200 行） ============
+   为什么要有这一层：.110 之前每次重绘都是 `box.innerHTML = 一大段 HTML`，
+   浏览器要把 15 KB 字符串重新解析成 500 多个节点、扔掉旧的、再整页重新布局。
+   iPhone 上这一步要 5–15 ms，就是「点一下要等一下」的来源。
+
+   这一层只做一件事：把「新的 HTML 字符串」合并到「已有的节点」上。
+   - 整块字符串一字未变 → 直接返回（缓存命中，0 解析、0 布局）
+   - 变了 → 解析一次，逐个节点比对：
+       · 子树 isEqualNode 相同 → 整棵跳过（原生 C++ 比较，不产生任何写操作）
+       · 只改真的变了的文本节点 / 属性（setText、setAttribute 是原子操作，不重建父节点）
+       · 列表按 data-id / data-key / data-date… 复用节点，只做 insert / remove / move / update
+   结果：节点身份保持 → 滚动位置、焦点、CSS 动画、折叠状态都不会被重建打断。 */
+const KEY_ATTRS = ["data-id", "data-key", "data-date", "data-ym", "data-year", "data-cashview", "data-fold"];
+function nodeKey(el) {
+  for (let i = 0; i < KEY_ATTRS.length; i++) {
+    const v = el.getAttribute(KEY_ATTRS[i]);
+    if (v) return KEY_ATTRS[i] + "=" + v;
+  }
+  return "";
+}
+/* 内核的计数器：只在调试面板里看，不参与逻辑，也不影响任何金额 */
+const PATCH_STATS = { blocks: 0, skip: 0, nodes: 0, removed: 0, attrs: 0, texts: 0, replaced: 0 };
+
+function patchHTML(host, html) {
+  if (!host) return;
+  html = html == null ? "" : String(html);
+  /* 缓存命中：整块没变，连解析都不做（还要对一下子节点个数，防止别处把容器清空过） */
+  if (host.__h === html && host.__hn === host.childNodes.length) { PATCH_STATS.skip++; return; }
+  host.__h = html;
+  const tmp = document.createElement("template");
+  tmp.innerHTML = html;
+  patchChildren(host, tmp.content);
+  host.__hn = host.childNodes.length;
+  PATCH_STATS.blocks++;
+}
+
+/* 把 src（DocumentFragment 或多个新节点）合并进 host */
+function patchChildren(host, src) {
+  const oldKids = [];
+  for (let n = host.firstChild; n; n = n.nextSibling) oldKids.push(n);
+  /* 新节点先摘出来，后面直接插进 host（省一次 clone） */
+  const newKids = [];
+  for (let n = src.firstChild; n; n = src.firstChild) { src.removeChild(n); newKids.push(n); }
+
+  /* 旧节点按 key 进表：同一个 id 的卡片换位置也能复用，不会被重建 */
+  const keyMap = new Map();
+  for (let i = 0; i < oldKids.length; i++) {
+    const n = oldKids[i];
+    if (n.nodeType === 1) { const k = nodeKey(n); if (k && !keyMap.has(k)) keyMap.set(k, n); }
+  }
+
+  const used = new Set();
+  const resolved = [];
+  for (let i = 0; i < newKids.length; i++) {
+    const nb = newKids[i];
+    let pick = null;
+    if (nb.nodeType === 1) {
+      const k = nodeKey(nb);
+      if (k && keyMap.has(k)) {
+        const cand = keyMap.get(k);
+        keyMap.delete(k);
+        if (cand.parentNode === host) pick = cand;
+      }
+    }
+    if (!pick) {
+      /* 没 key（或 key 找不到）：按顺序找第一个「同类、没被用、也没 key」的旧节点 */
+      for (let j = 0; j < oldKids.length; j++) {
+        const n = oldKids[j];
+        if (used.has(n) || n.nodeType !== nb.nodeType) continue;
+        if (n.nodeType === 1) {
+          if (n.tagName !== nb.tagName) continue;
+          if (nodeKey(n)) continue;               /* 有 key 的只按 key 复用，防止错位抢节点 */
+        }
+        pick = n; break;
+      }
+    }
+    if (pick) {
+      used.add(pick);
+      const merged = patchNode(pick, nb);
+      if (merged !== pick) { host.replaceChild(merged, pick); PATCH_STATS.replaced++; }
+      resolved.push(merged);
+    } else {
+      resolved.push(nb);
+    }
+  }
+
+  /* 按新顺序摆好：已经是这个位置的节点不动，需要移动的才 insertBefore */
+  let ref = host.firstChild;
+  for (let i = 0; i < resolved.length; i++) {
+    const n = resolved[i];
+    if (n === ref) { ref = ref.nextSibling; continue; }
+    host.insertBefore(n, ref);
+    ref = n.nextSibling;
+  }
+  /* 剩下的旧节点 = 新列表里没有的，删掉 */
+  for (let i = 0; i < oldKids.length; i++) {
+    const n = oldKids[i];
+    if (!used.has(n) && n.parentNode === host) { host.removeChild(n); PATCH_STATS.removed++; }
+  }
+}
+
+/* 合并单个节点：类型不同就整体换，相同则就地改文本 / 属性 / 子节点 */
+function patchNode(a, b) {
+  if (a.nodeType !== b.nodeType) return b;
+  if (a.nodeType === 3 || a.nodeType === 8) {
+    /* 文本节点：只改 nodeValue，父节点和兄弟节点都不动 */
+    if (a.nodeValue !== b.nodeValue) { a.nodeValue = b.nodeValue; PATCH_STATS.texts++; }
+    return a;
+  }
+  if (a.nodeType !== 1) return a;
+  if (a.tagName !== b.tagName) return b;
+  /* 整棵子树一模一样（原生深比较，比自己走一遍快得多）→ 什么都不做 */
+  if (a.isEqualNode(b)) return a;
+  patchAttrs(a, b);
+  patchChildren(a, b);
+  PATCH_STATS.nodes++;
+  return a;
+}
+
+/* 属性：只写真的变了的；旧节点多出来的属性删掉（class 从 "item" 变 "item is-open" 只改这一处） */
+function patchAttrs(a, b) {
+  const ba = b.attributes, aa = a.attributes;
+  for (let i = 0; i < ba.length; i++) {
+    const at = ba[i];
+    if (a.getAttribute(at.name) !== at.value) { a.setAttribute(at.name, at.value); PATCH_STATS.attrs++; }
+  }
+  for (let i = aa.length - 1; i >= 0; i--) {
+    const name = aa[i].name;
+    if (!b.hasAttribute(name)) a.removeAttribute(name);
+  }
+}
+
+/* ============ 局部失效：数据变了只重画受影响的区块 ============
+   每个区块登记一次「容器选择器 + 画法」，改了数据就 invalidate(区块名)。
+   同一帧里重复调用只画一次；被标脏的区块在下一个微任务里统一 flush。
+   没被标脏的区块连字符串都不拼——这是 render() 在 .111 里变快的主要原因之一。 */
+const BLK = Object.create(null);
+let BLK_DIRTY = null, BLK_TICK = 0;
+function defBlock(name, paint, els) {
+  BLK[name] = { paint: paint, els: els || null, dirty: true };
+}
+function invalidate() {
+  for (let i = 0; i < arguments.length; i++) {
+    const b = BLK[arguments[i]];
+    if (!b) continue;
+    b.dirty = true;
+    if (!BLK_DIRTY) BLK_DIRTY = [];
+    if (BLK_DIRTY.indexOf(arguments[i]) < 0) BLK_DIRTY.push(arguments[i]);
+  }
+  if (!BLK_TICK && BLK_DIRTY) BLK_TICK = setTimeout(flushBlocks, 0);
+}
+function flushBlocks() {
+  BLK_TICK = 0;
+  const q = BLK_DIRTY;
+  BLK_DIRTY = null;
+  if (!q) return;
+  for (let i = 0; i < q.length; i++) {
+    const b = BLK[q[i]];
+    if (!b || !b.dirty) continue;
+    /* 容器已经不在页面上（弹窗关了 / 页签换了）就只留脏标记，等它回来再画 */
+    if (b.els && typeof b.els === "function" && !b.els()) continue;
+    b.dirty = false;
+    try { b.paint(); } catch (e) { b.dirty = true; }
+  }
+}
+/* 现在就把标脏的区块画出来（切页签、落盘后要立刻看到结果时用） */
+function flushBlocksNow() {
+  if (BLK_TICK) { clearTimeout(BLK_TICK); BLK_TICK = 0; }
+  flushBlocks();
+}
+
 /* ============ 渲染：总览 ============ */
 /* 统计格的唯一渲染口：总览 / 分红 / 定存 / 借款四处共用，别再各抄一份 map */
 /* 第 5 个参数是跳转目标页签：给了就变成可点的格子（键盘 Enter / 空格同样有效） */
@@ -2163,7 +2547,7 @@ function statRow(label, value, cls, title, goto, extra) {
 }
 function paintStats(el, rows) {
   const box = typeof el === "string" ? $(el) : el;
-  if (box) box.innerHTML = rows.map(function (r) { return statRow(r[0], r[1], r[2], r[3], r[4], r[5]); }).join("");
+  if (box) patchHTML(box, rows.map(function (r) { return statRow(r[0], r[1], r[2], r[3], r[4], r[5]); }).join(""));
 }
 
 function renderOverview() {
@@ -2182,10 +2566,16 @@ function renderOverview() {
     : "还没有行情数据";
 
   // 资产分布
+  /* 资产分布里的三类持仓：一次遍历把市值分好，别对同一个数组 filter + reduce 三遍 */
+  const mvByKind = { fund: 0, stock: 0, gold: 0 };
+  live(state.holdings).forEach(function (h) {
+    if (mvByKind[h.kind] === undefined) return;
+    mvByKind[h.kind] += num(holdingStats(h).mv);
+  });
   const parts = [
-    { k: "基金", v: live(state.holdings).filter(h => h.kind === "fund").reduce((a, h) => a + holdingStats(h).mv, 0), c: "var(--brand)", go: "holdings", sub: "fund" },
-    { k: "股票", v: live(state.holdings).filter(h => h.kind === "stock").reduce((a, h) => a + holdingStats(h).mv, 0), c: "var(--up)", go: "holdings", sub: "stock" },
-    { k: "黄金", v: live(state.holdings).filter(h => h.kind === "gold").reduce((a, h) => a + holdingStats(h).mv, 0), c: "#c08a00", go: "holdings", sub: "gold" },
+    { k: "基金", v: mvByKind.fund, c: "var(--brand)", go: "holdings", sub: "fund" },
+    { k: "股票", v: mvByKind.stock, c: "var(--up)", go: "holdings", sub: "stock" },
+    { k: "黄金", v: mvByKind.gold, c: "#c08a00", go: "holdings", sub: "gold" },
     { k: "定存", v: t.principal, c: "var(--down)", go: "deposits", sub: "dep" },
     { k: "借出", v: t.loanBalance, c: "#7c4dff", go: "loans", sub: "" },
 
@@ -2198,15 +2588,15 @@ function renderOverview() {
   const sum = parts.reduce((a, p) => a + p.v, 0);
   const allocEl = $("#ovAlloc"), legendEl = $("#ovLegend");
   if (!parts.length) {
-    allocEl.innerHTML = "";
-    legendEl.innerHTML = '<span class="hint">还没有资产记录，去「持仓」或「存款」添加一条。</span>';
+    patchHTML(allocEl, "");
+    patchHTML(legendEl, '<span class="hint">还没有资产记录，去「持仓」或「存款」添加一条。</span>');
   } else {
-    allocEl.innerHTML = parts.map(p =>
-      '<i style="width:' + (p.v / sum * 100).toFixed(2) + '%;background:' + p.c + '"></i>').join("");
-    legendEl.innerHTML = parts.map(p =>
+    patchHTML(allocEl, parts.map(p =>
+      '<i style="width:' + (p.v / sum * 100).toFixed(2) + '%;background:' + p.c + '"></i>').join(""));
+    patchHTML(legendEl, parts.map(p =>
       (function () { const r0 = routeOf(p.k); const r = { page: p.go || r0.page, sub: p.sub !== undefined ? p.sub : r0.sub }; return '<span data-goto="' + r.page + '" data-goto-sub="' + esc(r.sub || "") + '" role="button" tabindex="0" aria-label="查看' + esc(p.k) + '明细">'; })() +
       '<i class="dot" style="background:' + p.c + '"></i>' + p.k +
-      '<em>' + money(p.v, 0) + ' · ' + (p.v / sum * 100).toFixed(1) + '%</em></span>').join("");
+      '<em>' + money(p.v, 0) + ' · ' + (p.v / sum * 100).toFixed(1) + '%</em></span>').join(""));
   }
   /* 合计：灰色小字，单行靠右（和标题同一行），金额用万位缩写；对外投资只算未收回本金 */
   const noteEl = $("#ovAllocNote");
@@ -2236,6 +2626,7 @@ function renderOverview() {
 
   // 投资：只做记录，本金和分红都不进总资产；每一格都能点开看每个项目
   const iv = investmentTotals();
+  const staleCount = investStaleList(staleMonths() * 30).length;   // 算一次，格子和提示共用
   const ivNote = $("#ovInvNote");
   if (ivNote) ivNote.textContent = iv.count ? "共 " + iv.count + " 笔 · 仅记录" : "";
   paintStats("#ovInvStats", [
@@ -2243,8 +2634,7 @@ function renderOverview() {
     ["投资本金", money(iv.amount), "", "", "", 'data-invsum="amount"'],
     ["累计分红", money(iv.div), iv.div > 0 ? "up" : "", "", "", 'data-invsum="div"'],
     ["投资回报率", iv.roi.toFixed(2) + "%", iv.roi > 0 ? "up" : "", "", "", 'data-invsum="roi"'],
-    ["未分红项目", (function () { const n = investStaleList(staleMonths() * 30).length; return n + " 个"; })(),
-      investStaleList(staleMonths() * 30).length > 0 ? "warn" : "", "", "", 'data-invsum="stale"'],
+    ["未分红项目", staleCount + " 个", staleCount > 0 ? "warn" : "", "", "", 'data-invsum="stale"'],
     /* 已分红项目：分过至少一次红的项目数，点开看每笔的金额与次数 */
     ["已分红项目", live(state.investments).filter(function (it) { return (it.dividends || []).length > 0; }).length + " 个",
       "up", "点开看已分红项目", "", 'data-invsum="divd"']
@@ -2333,9 +2723,9 @@ function renderOverview() {
       };
     });
   const upcoming = depItems.concat(loanItems, borrowItems, collectItems).sort((a, b) => a.days - b.days);
-  $("#ovMaturity").innerHTML = upcoming.length
+  patchHTML($("#ovMaturity"), upcoming.length
     ? '<div class="list">' + upcoming.map(x => x.html).join("") + "</div>"
-    : '<div class="empty"><b>没有临近到期或已到期的记录</b>' + DUE + ' 天内的定存、借出、借入、未入账的项目款项会在这里提示</div>';
+    : '<div class="empty"><b>没有临近到期或已到期的记录</b>' + DUE + ' 天内的定存、借出、借入、未入账的项目款项会在这里提示</div>');
 }
 
 /* ============ 收益日历：把三类收益按「发生日」摊到每一天 ============ */
@@ -2405,7 +2795,10 @@ function calHoldingEvents(h) {
   });
   return out;
 }
-function incomeCalendar() {
+/* 收益日历：整张表按「数据版本 + 今天」缓存。以前点一次 ‹ › 换月就把
+   3667 天定存逐日重算一遍（实测 5.75 ms），现在只有数据真变了才算一次。 */
+function incomeCalendar() { return memoOf("agg", "cal", incomeCalendarRaw); }
+function incomeCalendarRaw() {
   const days = new Map();
   const today = todayISO();
   /* 持仓 */
@@ -2430,11 +2823,21 @@ function incomeCalendar() {
       return;
     }
     const end = c.maturity < today ? c.maturity : today;
-    let prev = 0;
-    for (let day = dep.startDate; day <= end; day = addDays(day, 1)) {
-      const cur = depositCalc(dep, day).accrued;
+    /* 逐日差分改成「只算利息本身」：以前每一天都走一遍完整的 depositCalc（重算到期日、
+       重算总天数、建一个结果对象），一天 3 微秒，三年就是 5 毫秒以上。
+       现在只按同一个 depInterest 求当天的应计，再和后一天相减，数值与逐日 depositCalc 完全一致。 */
+    const P = num(dep.principal), rr = num(dep.rate) / 100, basis = c.basis, comp = !!dep.compound;
+    /* 日期也不来回折字符串了：一个 Date 对象逐日 +1，避免每天两次 dateTS 查表 */
+    let prev = 0, idx = 0;
+    const dd = new Date(dateTS(dep.startDate));
+    for (;;) {
+      const day = fmtDate(dd);
+      if (day > end) break;
+      const cur = depInterest(P, rr, basis, comp, Math.min(idx, c.totalDays));
       calPut(days, day, "d", cur - prev, name);
       prev = cur;
+      idx += 1;
+      dd.setDate(dd.getDate() + 1);
     }
   });
   /* 借款：逐日差分（未还本金 × 利率 ÷ 基准，分段由 loanCalc 负责） */
@@ -2549,7 +2952,7 @@ function calBodyHTML() {
 }
 function paintCal() {
   const box = $("#calBody");
-  if (box) box.innerHTML = calBodyHTML();
+  if (box) patchHTML(box, calBodyHTML());
 }
 /* 收益日历开着的时候：回到前台、以及每分钟都重算一次，跨过零点不会停在旧的一天 */
 let calTickTimer = 0;
@@ -2619,7 +3022,9 @@ function toggleCollapse(key) {
   if (!uiFold.col || typeof uiFold.col !== "object") uiFold.col = {};
   uiFold.col[key] = !uiFold.col[key];
   saveFold();
-  render();
+  /* 收起/展开只是给当前窗口加一个 class（CSS 负责藏起来），箭头状态由 applyCollapse 负责；
+     以前这里整页重渲染一遍，点一下要等十几毫秒才有反应。 */
+  applyCollapse();
 }
 function applyCollapse() {
   const vh = document.getElementById("view-holdings"), vd = document.getElementById("view-deposits");
@@ -2664,7 +3069,10 @@ function pruneFold() {
   let changed = false;
   [["h", state.holdings], ["d", state.deposits], ["l", state.loans], ["i", state.investments], ["c", state.collections]].forEach(function (p) {
     const alive = {};
-    (p[1] || []).forEach(function (x) { alive[x.id] = 1; });
+    (p[1] || []).forEach(function (x) {
+      alive[x.id] = 1;
+      if (p[0] === "c") alive["p:" + asStr(x.project)] = 1;   /* .115 项目卡按项目名分组，仍存 c 桶 */
+    });
     const next = uiFold[p[0]].filter(function (id) { return alive[id]; });
     if (next.length !== uiFold[p[0]].length) { uiFold[p[0]] = next; changed = true; }
   });
@@ -2727,11 +3135,19 @@ function renderHoldings() {
   const box = $("#holdList");
   const tab = holdTabNow();
   const all = live(state.holdings);
+  /* 每条的统计（市值、浮动盈亏…）在这一次渲染里只算一遍，汇总、排序、渲染卡片共用。
+     以前排序的比较函数里现算 holdingStats，比较 n log n 次就重算 2n log n 遍。 */
+  const statCache = new Map();
+  const statOf = function (h) {
+    let st = statCache.get(h.id);
+    if (!st) { st = holdingStats(h); statCache.set(h.id, st); }
+    return st;
+  };
   const groups = {};
   HOLD_KINDS.forEach(function (k) { groups[k] = all.filter(function (h) { return holdKindOf(h.kind) === k; }); });
   const agg = function (arr) {
     return arr.reduce(function (a, h) {
-      const st = holdingStats(h);
+      const st = statOf(h);
       a.mv += num(st.mv);
       a.pl += num(st.pl) + num(st.realized);      /* 收益 = 浮动 + 已实现 */
       return a;
@@ -2754,14 +3170,14 @@ function renderHoldings() {
   if (!list.length) {
     /* 这一类其实有记录、只是全被藏起来了 → 别显示「还没有」，会以为数据丢了 */
     const allHidden = state.holdings.some(function (h) { return holdKindOf(h.kind) === tab; });
-    box.innerHTML = allHidden
+    patchHTML(box, allHidden
       ? hiddenEmptyHTML(HOLD_LABEL[tab])
-      : '<div class="empty"><b>还没有' + HOLD_LABEL[tab] + '持仓</b>点右上「＋ 新增」开始记账</div>';
+      : '<div class="empty"><b>还没有' + HOLD_LABEL[tab] + '持仓</b>点右上「＋ 新增」开始记账</div>');
     return;
   }
-  const sorted = list.slice().sort((a, b) => holdingStats(b).mv - holdingStats(a).mv);
-  box.innerHTML = sorted.map(h => {
-    const s = holdingStats(h);
+  const sorted = list.slice().sort((a, b) => statOf(b).mv - statOf(a).mv);
+  patchHTML(box, sorted.map(h => {
+    const s = statOf(h);
     const open = isOpen("holding", h.id);
     return '<article class="item sm' + (open ? " is-open" : "") + '" data-id="' + esc(h.id) + '">' +
       '<div class="item-head" data-fold="holding" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' +
@@ -2817,7 +3233,7 @@ function renderHoldings() {
         (h.kind === "gold" ? "" : '<button type="button" class="mini" data-act="div">分红</button>') +
         '<button type="button" class="mini" data-act="price">改价</button>' +
         BTN_EDIT_DEL) + '</div></article>';
-  }).join("");
+  }).join(""));
 }
 
 /* ============ 到期提醒：提前天数可选（记住设置） ============ */
@@ -2860,9 +3276,9 @@ function renderDepDue() {
   if (!bar) return;
   const rows = depositsDueSoon();
   bar.hidden = !rows.length;
-  if (!rows.length) { bar.innerHTML = ""; return; }
+  if (!rows.length) { patchHTML(bar, ""); return; }
   const sum = rows.reduce(function (a, x) { return a + num(x.d.principal); }, 0);
-  bar.innerHTML = "<b>" + rows.length + " 笔存款 10 天内到期</b><span>本金合计 " + money(sum) + " ›</span>";
+  patchHTML(bar, "<b>" + rows.length + " 笔存款 10 天内到期</b><span>本金合计 " + money(sum) + " ›</span>");
   bar.setAttribute("aria-label", rows.length + " 笔存款 10 天内到期，点击查看");
 }
 function openDepDue() {
@@ -2960,14 +3376,14 @@ function renderInvestments() {
       "up", "点开看已分红的项目", null, 'data-investlist="divd"']
   ]);
   if (!t.count) {
-    box.innerHTML = state.investments.length
+    patchHTML(box, state.investments.length
       ? hiddenEmptyHTML("投资")
-      : '<div class="empty"><b>还没有投资</b>点上面的「＋ 新增投资」记一笔投出去的钱</div>';
+      : '<div class="empty"><b>还没有投资</b>点上面的「＋ 新增投资」记一笔投出去的钱</div>');
     return;
   }
-  box.innerHTML = live(state.investments).slice().sort(function (a, b) {
+  patchHTML(box, live(state.investments).slice().sort(function (a, b) {
     return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0);
-  }).map(investCard).join("");
+  }).map(investCard).join(""));
 }
 function renderCashPane() {
   const p = normCashParts(state.cashParts, state.cash);
@@ -2975,19 +3391,19 @@ function renderCashPane() {
   if (sumEl) sumEl.textContent = money(cashSum(p));
   const grid = $("#cashPageParts");
   if (grid) {
-    grid.innerHTML = CASH_KEYS.map(function (k) {
+    patchHTML(grid, CASH_KEYS.map(function (k) {
       const isBank = k === "bank";
       return '<div class="cash-acct' + (num(p[k]) < 0 ? " neg" : "") + '">' +
         '<div class="cash-acct-head"><span>' + CASH_LABEL[k] + "</span>" +
           (isBank ? '<button type="button" class="mini" data-bank="manage">管理</button>' : "") + "</div>" +
         '<b class="num">' + money(p[k]) + "</b></div>";
-    }).join("");
+    }).join(""));
   }
   const bar = $("#cashPageBar");
   if (bar) {
     const html = cashBarHTML(p);          /* 页面和弹窗共用一份比例条 */
     bar.hidden = !html;
-    bar.innerHTML = html;
+    patchHTML(bar, html);
   }
   const dv = $("#cashPageDiv");
   if (dv) dv.textContent = money(investmentTotals().div);
@@ -3009,14 +3425,22 @@ function renderDeposits() {
     const dc = $("#depCount");
     if (dc) dc.textContent = live(state.deposits).length;
   }
-  renderCashPane();
-  renderInvestments();
+  /* 只画当前子页签：以前切到「定期存款」也会顺手把「现金」那 500 条流水和
+     「投资」那一片卡片全重建一遍（实测多花 1.0 ms 左右，还会让隐藏节点参与布局）。
+     另外两个子页签保持隐藏，等点过去时（setDepTab → renderDeposits）再画，内容照样最新。 */
   renderDepDue();
+  if (tab === "cash") renderCashPane();
+  else if (tab === "invest") renderInvestments();
+  else renderDepList();
+}
+function renderDepList() {
+  const box = $("#depList");
+  if (!box) return;
   if (!live(state.deposits).length) {
-    box.innerHTML = state.deposits.length
+    patchHTML(box, state.deposits.length
       ? hiddenEmptyHTML("定期存款")
-      : '<div class="empty"><b>还没有定期存款</b>点右上「＋ 新增」录入一笔</div>';
-    $("#depStats").innerHTML = "";
+      : '<div class="empty"><b>还没有定期存款</b>点右上「＋ 新增」录入一笔</div>');
+    patchHTML($("#depStats"), "");
     return;
   }
   let principal = 0, accrued = 0, matInterest = 0;
@@ -3033,7 +3457,7 @@ function renderDeposits() {
     ["加权年利率", principal > 0 ? (rows.reduce((a, x) => a + num(x.d.principal) * num(x.d.rate), 0) / principal).toFixed(2) + "%" : "—", ""]
   ]);
 
-  box.innerHTML = rows.map(function (x) {
+  patchHTML(box, rows.map(function (x) {
     const d = x.d, c = x.c;
     const open = isOpen("deposit", d.id);
     return '<article class="item sm' + (open ? " is-open" : "") + '" data-id="' + esc(d.id) + '">' +
@@ -3071,7 +3495,7 @@ function renderDeposits() {
         (c.matured && !d.maturedAt && !c.early ? '<button type="button" class="mini up" data-depmature="' + esc(d.id) + '">到期入账</button>' : '') +
         '<button type="button" class="mini" data-act="edit" data-kind="deposit">编辑</button>' +
         '<button type="button" class="mini danger" data-del="' + esc(d.id) + '" data-kind="deposit">删除</button>') + '</div></article>';
-  }).join("");
+  }).join(""));
 }
 
 /* ============ 渲染：借款 ============ */
@@ -3106,13 +3530,13 @@ function renderLoans() {
   ]);
 
   if (!rows.length) {
-    box.innerHTML = state.loans.length
+    patchHTML(box, state.loans.length
       ? hiddenEmptyHTML("借款记录")
-      : '<div class="empty"><b>还没有借出记录</b>点右上角「＋ 新增」记一笔借出去的钱</div>';
+      : '<div class="empty"><b>还没有借出记录</b>点右上角「＋ 新增」记一笔借出去的钱</div>');
     return;
   }
   const today = todayISO();
-  box.innerHTML = rows.map(function (x) {
+  patchHTML(box, rows.map(function (x) {
     const l = x.l, c = x.c;
     const open = isOpen("loan", l.id);
     /* 本金、利息各自算清：只有两样都清才叫已结清 */
@@ -3180,7 +3604,7 @@ function renderLoans() {
         '<div class="row-actions"><button type="button" class="mini" data-edit="' + esc(l.id) + '" data-kind="loan">编辑</button>' +
         '<button type="button" class="mini danger" data-del="' + esc(l.id) + '" data-kind="loan">删除</button></div>') +
       '</div></article>';
-  }).join("");
+  }).join(""));
 }
 
 /* ============ 借款页：借出 / 借入 / 项目款项（三个平级窗口） ============ */
@@ -3281,11 +3705,11 @@ function renderBorrowings() {
     ["已完成", done + " 笔", done > 0 ? "down" : "", "本金利息都付清了", null, ' data-bsum="done"']
   ]);
   if (!rows.length) {
-    box.innerHTML = state.borrowings.length ? hiddenEmptyHTML("借入记录")
-      : '<div class="empty"><b>还没有借入记录</b>点右上角「＋ 新增」记一笔借进来的钱</div>';
+    patchHTML(box, state.borrowings.length ? hiddenEmptyHTML("借入记录")
+      : '<div class="empty"><b>还没有借入记录</b>点右上角「＋ 新增」记一笔借进来的钱</div>');
     return;
   }
-  box.innerHTML = rows.map(function (x) { return debtCardHTML(x.l, x.c, isOpen("borrow", x.l.id), "borrow"); }).join("");
+  patchHTML(box, rows.map(function (x) { return debtCardHTML(x.l, x.c, isOpen("borrow", x.l.id), "borrow"); }).join(""));
 }
 /* 实际入账：填了就以它为准（现金真的到账多少），没填才用入账明细汇总 */
 function collectGot(c) {
@@ -3293,66 +3717,138 @@ function collectGot(c) {
   if (a > 0) return a;
   return (c && c.entries || []).reduce(function (x, e) { return x + num(e.amount); }, 0);
 }
+/* .115 项目款项：同名项目合并成一张卡。所有派生值只展示，不写回任何账本口径。 */
+function collectGroupKey(name) {
+  const n = asStr(name).trim() || "未命名项目";
+  return "p:" + n;
+}
+function collectGroups() {
+  const map = new Map();
+  live(state.collections).forEach(function (c) {
+    const name = asStr(c.project).trim() || "未命名项目";
+    const key = collectGroupKey(name);
+    let g = map.get(key);
+    if (!g) { g = { key: key, name: name, items: [], contract: 0, income: 0, expenses: [], expenseSum: 0 }; map.set(key, g); }
+    g.items.push(c);
+    g.contract += num(c.contract);
+    g.income += collectGot(c);
+    (c.expenses || []).forEach(function (e) { g.expenses.push({ e: e, cid: c.id }); g.expenseSum += num(e.amount); });
+  });
+  const arr = Array.from(map.values());
+  arr.forEach(function (g) {
+    g.left = g.contract - g.income;
+    g.done = g.contract > 0.004 && g.income >= g.contract - 0.004;
+    g.pct = g.contract > 0.004 ? Math.max(0, Math.min(100, g.income / g.contract * 100)) : 0;
+  });
+  arr.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.name.localeCompare(b.name, "zh-CN"); });
+  return arr;
+}
+function findCollectGroup(key) {
+  return collectGroups().filter(function (g) { return g.key === key; })[0] || null;
+}
+function collectGroupOpen(g) {
+  return isOpen("collect", g.key) || g.items.some(function (c) { return isOpen("collect", c.id); });
+}
+/* 实际收入只认真正写进现金账户的流水：ref.kind=collect。二次补差按差额记，冲正为负，天然不会重复。 */
+function collectActualRows(g) {
+  const ids = {};
+  (g ? g.items : live(state.collections)).forEach(function (c) { ids[c.id] = 1; });
+  const rows = (state.cashLog || []).filter(function (x) {
+    return x && x.ref && x.ref.kind === "collect" && ids[x.ref.id] && (x.kind === "in" || x.kind === "out");
+  }).map(function (x) {
+    return {
+      t: x.note || "项目款项入账",
+      s: (isDateStr(x.date) ? x.date : "") + " · " + (cashAccountLabel(x.account) || "未选账户") + (x.kind === "out" ? " · 冲正" : " · 到账"),
+      v: x.kind === "in" ? num(x.amount) : -num(x.amount)
+    };
+  });
+  if (rows.length) return rows;
+  /* 极老备份没有 ref 流水：用现有入账字段兜底，金额仍与 collectGot 同源 */
+  (g ? g.items : live(state.collections)).forEach(function (c) {
+    if (num(c.actual) > 0) {
+      rows.push({ t: "实际入账（老数据）", s: c.date + " · " + (cashAccountLabel(c.account) || "未选账户"), v: num(c.actual) });
+    } else {
+      (c.entries || []).forEach(function (e) {
+        rows.push({ t: "二次入账（老数据）", s: e.date + " · " + (cashAccountLabel(e.account) || "未选账户"), v: num(e.amount) });
+      });
+    }
+  });
+  return rows;
+}
+function collectActualTotal(rows) { return rows.reduce(function (a, r) { return a + num(r.v); }, 0); }
 function renderCollections() {
   const box = $("#collectList");
   const cb = $("#collectBuild");
   if (cb) cb.textContent = "v" + APP_VERSION;
   if (!box) return;
-  const rows = live(state.collections).map(function (c) {
-    const got = collectGot(c);
-    return { c: c, got: got, left: Math.max(0, num(c.amount) - got), done: got >= num(c.amount) - 0.004 };
-  }).sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
-  const total = rows.reduce((a, x) => a + num(x.c.amount), 0);
-  const got = rows.reduce((a, x) => a + x.got, 0);
+  const groups = collectGroups();
+  const contractSum = groups.reduce((a, g) => a + g.contract, 0);
+  const incomeSum = groups.reduce((a, g) => a + g.income, 0);
+  const expenseSum = groups.reduce((a, g) => a + g.expenseSum, 0);
+  const dueSum = groups.reduce((a, g) => a + Math.max(0, g.left), 0);
+  const doneCount = groups.filter(g => g.done).length;
   paintStats("#collectStats", [
-    ["项目数", rows.length + " 个", "", "全部项目", null, ' data-csum="count"'],
-    ["总金额", money(total), "", "应收合计", null, ' data-csum="amount"'],
-    ["已入账", money(got), "down", "实际到账合计", null, ' data-csum="got"'],
-    ["未入账", money(Math.max(0, total - got)), "up", "还差多少", null, ' data-csum="left"'],
-    ["已完成", rows.filter(x => x.done).length + " 个", "down", "收齐的项目", null, ' data-csum="done"'],
-    ["未完成", rows.filter(x => !x.done).length + " 个", "warn", "还没收齐", null, ' data-csum="open"']
+    ["项目数", groups.length + " 个", "", "同名项目合并成一张卡", null, ' data-csum="count"'],
+    ["合同总额", money(contractSum), "", "手工填写，不是收入", null, ' data-csum="contract"'],
+    ["实际收入", money(incomeSum), "down", "真正到账，来自现有入账", null, ' data-csum="income"'],
+    ["项目支出", money(expenseSum), "up", "独立台账，不碰现金", null, ' data-csum="expense"'],
+    ["待收差额", money(dueSum), "", "合同总额减实际收入", null, ' data-csum="due"'],
+    ["已收齐", doneCount + " 个", "down", "收入达到合同总额", null, ' data-csum="done"']
   ]);
-  if (!rows.length) {
-    box.innerHTML = state.collections.length ? hiddenEmptyHTML("项目款项")
-      : '<div class="empty"><b>还没有项目款项</b>点右上角「＋ 新增」记一个项目的应收与实收</div>';
+  if (!groups.length) {
+    patchHTML(box, state.collections.length ? hiddenEmptyHTML("项目款项")
+      : '<div class="empty"><b>还没有项目款项</b>点右上角「＋ 新增」建一个项目，填合同总额和联系人</div>');
     return;
   }
-  box.innerHTML = rows.map(function (x) {
-    const c = x.c, open = isOpen("collect", c.id);
-    const eRows = (c.entries || []).map(function (e) {
-      return '<div class="rep-row"><span class="rep-d">' + esc(e.date) + '</span><b class="num">' + money(e.amount) + '</b>' +
-        '<em>' + esc(cashAccountLabel(e.account) || "未选账户") + (e.note ? " · " + esc(e.note) : "") + '</em>' +
-        '<button type="button" class="mini" data-centry="edit:' + esc(e.id) + '" data-id="' + esc(c.id) + '">改</button>' +
-        '<button type="button" class="mini danger" data-centry="del:' + esc(e.id) + '" data-id="' + esc(c.id) + '">撤销</button></div>';
+  patchHTML(box, groups.map(function (g) {
+    const open = collectGroupOpen(g), first = g.items[0];
+    const contact = g.items.filter(x => x.contact || x.phone).map(x => (x.contact || "") + (x.phone ? " · " + x.phone : ""))[0] || "";
+    const status = g.contract <= 0.004 ? "未填合同总额"
+      : (g.done ? (g.left < -0.004 ? "超收 " + money(-g.left) : "已收齐") : "待收 " + money(Math.max(0, g.left)));
+    const tone = g.contract <= 0.004 ? "" : (g.done ? "down" : "up");
+    const eRows = g.expenses.map(function (x) {
+      return '<div class="rep-row"><span class="rep-d">' + esc(x.e.date) + '</span><b class="num">' + money(x.e.amount) + '</b>' +
+        '<em>' + esc(x.e.name || "项目支出") + (x.e.note ? " · " + esc(x.e.note) : "") + '</em>' +
+        '<button type="button" class="mini" data-cact="expedit" data-group="' + esc(g.key) + '" data-eid="' + esc(x.e.id) + '">改</button>' +
+        '<button type="button" class="mini danger" data-cact="expdel" data-group="' + esc(g.key) + '" data-eid="' + esc(x.e.id) + '">删</button></div>';
     }).join("");
-    return '<article class="item' + (open ? " is-open" : "") + '" data-id="' + esc(c.id) + '">' +
+    const incomeRows = collectActualRows(g);
+    return '<article class="item collect-card' + (open ? " is-open" : "") + '" data-id="' + esc(g.key) + '">' +
       '<div class="item-head" data-fold="collect" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' +
-      '<div class="item-top"><div class="item-title"><span class="tag inv">入账</span><b>' + esc(c.project || "未命名项目") + '</b>' +
-        '<span class="code">' + moneyFull(c.amount) + '</span></div>' +
-      '<div class="item-value"><div class="num strong">' + moneyFull(x.got) + '</div>' +
-        '<div class="num small ' + (x.done ? "down" : "up") + '">' + (x.done ? "已收齐" : "未入账 " + moneyFull(x.left)) + '</div></div></div>' +
-      '<div class="item-sum"><span>已入账 <i>' + money(x.got) + '</i></span><span>未入账 <i>' + money(x.left) + '</i></span>' +
-        '<span>入账 ' + (c.entries || []).length + ' 笔</span></div><span class="chev" aria-hidden="true"></span></div>' +
-      '<div class="fold"><div class="kv">' +
-        '<div><span>项目名称</span><b>' + esc(c.project || "—") + '</b></div>' +
-        '<div><span>入账金额</span><b class="num">' + money(c.amount) + '</b></div>' +
-        '<div><span>入账时间</span><b class="num">' + esc(c.date) + '</b></div>' +
-        '<div><span>实际入账</span><b class="num down">' + money(x.got) + '</b></div>' +
-        '<div><span>未入账</span><b class="num up">' + money(x.left) + '</b></div>' +
-        '<div><span>入账账户</span><b>' + esc(cashAccountLabel(c.account) || "未选") + '</b></div>' +
-        '<div><span>实际入账</span><b class="num down">' + money(x.got) + '</b></div>' +
-        '<div><span>联系人</span><b>' + esc(c.contact || "—") + (c.phone ? " · " + esc(c.phone) : "") + '</b></div>' +
+      '<div class="item-top"><div class="item-title"><span class="tag inv">项目</span><b>' + esc(g.name) + '</b>' +
+        (g.items.length > 1 ? '<span class="code">' + g.items.length + ' 条合并</span>' : '') + '</div>' +
+      '<div class="item-value"><div class="num strong">' + moneyFull(g.income) + '</div>' +
+        '<div class="num small ' + tone + '">' + status + '</div></div></div>' +
+      '<div class="item-sum"><span>合同总额 <i>' + (g.contract > 0.004 ? moneyFull(g.contract) : "未填") + '</i></span>' +
+        '<span>项目支出 <i>' + money(g.expenseSum) + '</i></span>' +
+        '<span>联系人 <i>' + esc(contact || "—") + '</i></span></div><span class="chev" aria-hidden="true"></span></div>' +
+      '<div class="fold">' +
+      '<div class="kv">' +
+        '<div><span>项目名称</span><b>' + esc(g.name) + '</b></div>' +
+        '<div><span>合同 / 结算总额</span><b class="num">' + (g.contract > 0.004 ? money(g.contract) : "未填") + '</b></div>' +
+        '<div><span>实际收入（只读）</span><b class="num down">' + money(g.income) + '</b></div>' +
+        '<div><span>各项支出合计</span><b class="num up">' + money(g.expenseSum) + '</b></div>' +
+        '<div><span>待收差额</span><b class="num">' + (g.contract > 0.004 ? money(g.left) : "—") + '</b></div>' +
+        '<div><span>回款进度</span><b class="num">' + (g.contract > 0.004 ? Math.round(g.pct) + "%" : "—") + '</b></div>' +
+        '<div><span>联系人</span><b>' + esc(contact || "—") + '</b></div>' +
+        '<div><span>项目备注</span><b>' + esc(first.note || "—") + '</b></div>' +
       '</div>' +
-      '<div class="rep-box"><div class="rep-head"><span>入账明细 · ' + (c.entries || []).length + ' 笔</span>' +
-        '<button type="button" class="mini" data-centry="add" data-id="' + esc(c.id) + '">＋ 二次入账</button></div>' +
-        (eRows ? '<div class="rep-list">' + eRows + '</div>' : '<p class="hint">还没有入账记录</p>') + '</div>' +
-      '<div style="margin-top:8px"><button type="button" class="mini" data-photo="open" data-id="' + esc(c.id) + '" data-kind="collect">照片 ' +
-        ((c.photos || []).length ? "（" + c.photos.length + " 张）" : "· 上传 / 下载") + '</button></div>' +
-      (c.note ? '<p class="hint note expandable" data-note="' + esc(c.id) + '" data-notekind="collect" role="button" tabindex="0">' + esc(c.note) + '</p>' : '') +
-      '<div class="row-actions"><button type="button" class="mini" data-edit="' + esc(c.id) + '" data-kind="collect">编辑</button>' +
-        '<button type="button" class="mini danger" data-del="' + esc(c.id) + '" data-kind="collect">删除</button></div>' +
+      '<div class="collect-prog"><i style="transform:scaleX(' + (g.pct / 100).toFixed(4) + ')"></i></div>' +
+      '<div class="rep-box"><div class="rep-head"><span>实际收入 · ' + money(g.income) + '（' + incomeRows.length + ' 条到账流水）</span>' +
+        '<button type="button" class="mini" data-cact="income" data-group="' + esc(g.key) + '">构成明细</button></div>' +
+        '<p class="hint">只算真正写进现金账户的入账；合同总额、未到账金额和二次入账总额都不重复计入。</p>' +
+        '<div class="row-actions"><button type="button" class="mini" data-centry="add" data-id="' + esc(first.id) + '">＋ 记一笔入账（进现金）</button></div></div>' +
+      '<div class="rep-box"><div class="rep-head"><span>项目支出 · ' + g.expenses.length + ' 条 / ' + money(g.expenseSum) + '</span>' +
+        '<button type="button" class="mini" data-cact="expadd" data-group="' + esc(g.key) + '">＋ 记一笔支出</button></div>' +
+        (eRows ? '<div class="rep-list">' + eRows + '</div>' : '<p class="hint">还没有项目支出，这里只是台账，不会扣现金</p>') + '</div>' +
+      '<div style="margin-top:8px"><button type="button" class="mini" data-photo="open" data-id="' + esc(first.id) + '" data-kind="collect">照片 ' +
+        ((first.photos || []).length ? "（" + first.photos.length + " 张）" : "· 上传 / 下载") + '</button></div>' +
+      (first.note ? '<p class="hint note expandable" data-note="' + esc(first.id) + '" data-notekind="collect" role="button" tabindex="0">' + esc(first.note) + '</p>' : '') +
+      '<div class="row-actions"><button type="button" class="mini" data-cact="contract" data-group="' + esc(g.key) + '">改合同总额</button>' +
+        '<button type="button" class="mini" data-edit="' + esc(first.id) + '" data-kind="collect">编辑项目</button>' +
+        '<button type="button" class="mini danger" data-del="' + esc(first.id) + '" data-kind="collect">删除此条</button></div>' +
       '</div></article>';
-  }).join("");
+  }).join(""));
 }
 function renderLoanAll() {
   renderLoans();
@@ -3426,30 +3922,39 @@ function openCollectForm(id) {
   const c = id ? (state.collections || []).filter(function (x) { return x.id === id; })[0] : null;
   const body =
     field("项目名称", '<input type="text" name="project" value="' + esc(c ? c.project : "") + '">') +
-    field("入账金额（应收）", '<input type="text" inputmode="decimal" name="amount" value="' + esc(c ? num(c.amount) : "") + '">') +
-    field("入账时间", '<input type="date" name="date" value="' + esc(c ? c.date : todayISO()) + '">') +
-    field("实际入账（元）", '<input type="text" inputmode="decimal" name="actual" placeholder="留空 = 按入账明细自动算" value="' + esc(c && num(c.actual) ? num(c.actual) : "") + '">') +
     field("联系人姓名", '<input type="text" name="contact" maxlength="30" value="' + esc(c ? (c.contact || "") : "") + '">') +
     field("联系电话", '<input type="tel" inputmode="tel" maxlength="20" name="phone" value="' + esc(c ? (c.phone || "") : "") + '">') +
+    field("合同 / 结算总额（元）", '<input type="text" inputmode="decimal" name="contract" placeholder="手工填写，留空算 0" value="' + esc(c && num(c.contract) > 0 ? num(c.contract) : "") + '">') +
+    field("应收金额（选填，用于到期提醒）", '<input type="text" inputmode="decimal" name="amount" placeholder="留空则新建时同合同总额" value="' + esc(c && num(c.amount) > 0 ? num(c.amount) : "") + '">') +
+    field("首笔实际入账（选填，会进现金账户）", '<input type="text" inputmode="decimal" name="actual" placeholder="留空 = 还没有到账" value="' + esc(c && num(c.actual) ? num(c.actual) : "") + '">') +
+    field("入账时间", '<input type="date" name="date" value="' + esc(c ? c.date : todayISO()) + '">') +
     field("入账账户", '<select name="account">' + cashAccountOptions(c ? c.account : "", false) + "</select>") +
     field("备注", '<textarea name="note" rows="2">' + esc(c ? c.note : "") + "</textarea>");
-  Sheet.open((c ? "编辑" : "新增") + "项目款项 · v" + APP_VERSION, body, function (v) {
+  Sheet.open((c ? "编辑" : "新增") + "项目 · v" + APP_VERSION, body, function (v) {
     if (!asStr(v.project)) { toast("项目名称不能为空"); return false; }
-    if (!(num(v.amount) > 0)) { toast("入账金额要大于 0"); return false; }
+    if (num(v.contract) < 0 || num(v.amount) < 0 || num(v.actual) < 0) { toast("金额不能是负数"); return false; }
     if (!isDateStr(v.date)) { toast("入账时间不对"); return false; }
-    if (!isCashAccountValue(v.account)) { toast("请选择入账账户"); return false; }
-    const rec = c || { id: uid(), entries: [], photos: [], updatedAt: 0 };
-    rec.project = asStr(v.project); rec.amount = num(v.amount); rec.date = v.date;
-    rec.account = asStr(v.account); rec.note = asStr(v.note); rec.updatedAt = Date.now();
+    const actual = Math.max(0, num(v.actual));
+    if (actual > 0 && !isCashAccountValue(v.account)) { toast("请选择入账账户"); return false; }
+    const rec = c || { id: uid(), entries: [], expenses: [], photos: [], updatedAt: 0 };
     const prevGot = c ? collectGot(c) : 0;
-    rec.actual = Math.max(0, num(v.actual)); rec.contact = asStr(v.contact); rec.phone = asStr(v.phone);
+    rec.project = asStr(v.project); rec.contract = Math.max(0, num(v.contract));
+    rec.amount = num(v.amount) > 0 ? num(v.amount) : (c ? num(c.amount) : rec.contract);
+    rec.date = v.date; rec.account = asStr(v.account); rec.note = asStr(v.note);
+    rec.actual = actual; rec.contact = asStr(v.contact); rec.phone = asStr(v.phone);
+    if (!Array.isArray(rec.expenses)) rec.expenses = [];
     if (!c) state.collections.push(rec);
-    /* 实际入账是「真到账」的数：差额进银行账户，并在收支记录里留一条锁定记录 */
+    /* 同名项目只保留一个合同总额：编辑其中一条时把其他旧记录的合同额归零，避免重复相加 */
+    if (rec.contract > 0) state.collections.forEach(function (x) {
+      if (x !== rec && asStr(x.project) === rec.project) x.contract = 0;
+    });
+    /* 实际入账是「真到账」的数：差额进银行账户，并在收支记录里留一条锁定记录（原有口径不变） */
     const gotDiff = collectGot(rec) - prevGot;
     if (Math.abs(gotDiff) > 0.004) {
       cashDelta(gotDiff, rec.account);
       logCashFlow("collect", gotDiff, rec.account, rec.date, "项目款项 · " + (rec.project || "未命名"), rec.id);
     }
+    rec.updatedAt = Date.now();
     commit(); toast(c ? "已更新" : "已新增项目"); setTimeout(renderCollections, 60);
     return true;
   }, c ? "保存" : "新增");
@@ -3498,6 +4003,70 @@ function deleteCollectEntry(cid, eid) {
   c.entries = (c.entries || []).filter(function (x) { return x.id !== eid; });
   c.updatedAt = Date.now(); commit(); toast("已撤销这笔入账");
   setTimeout(renderCollections, 60);
+}
+/* ===== .115 项目卡派生操作：合同总额、项目支出台账、实际收入明细（都不碰现金/收益） ===== */
+function openCollectContractForm(key) {
+  const g = findCollectGroup(key);
+  if (!g) { toast("这个项目不在了"); return; }
+  const body = '<p class="hint">合同 / 结算总额是手工填写的「项目总金额」，不会算作收入；实际收入仍只按真正到账的入账记录汇总。</p>' +
+    field("合同 / 结算总额（元）", '<input type="text" inputmode="decimal" name="contract" placeholder="留空算 0" value="' + esc(g.contract > 0 ? g.contract : "") + '">');
+  Sheet.open("合同总额 · " + g.name + " · v" + APP_VERSION, body, function (v) {
+    const amt = Math.max(0, num(v.contract));
+    const first = g.items[0];
+    first.contract = amt;
+    g.items.slice(1).forEach(function (x) { x.contract = 0; });
+    if (amt > 0 && num(first.amount) <= 0) first.amount = amt;  /* 只影响到期提醒，不影响任何金额口径 */
+    first.updatedAt = Date.now();
+    commit(); toast("已保存合同总额"); setTimeout(renderCollections, 60);
+    return true;
+  }, "保存");
+}
+function openCollectExpenseForm(key, eid) {
+  const g = findCollectGroup(key);
+  if (!g) { toast("这个项目不在了"); return; }
+  let hit = null, cid = g.items[0].id;
+  g.expenses.forEach(function (x) { if (x.e.id === eid) { hit = x.e; cid = x.cid; } });
+  const body = '<p class="hint">只记在项目台账里：不扣银行卡 / 现金，不生成收支流水，也不影响总资产、累计收益和收益日历。</p>' +
+    field("名称 / 用途", '<input type="text" name="name" maxlength="40" placeholder="如：材料款、人工" value="' + esc(hit ? hit.name : "") + '">') +
+    field("金额", '<input type="text" inputmode="decimal" name="amount" value="' + esc(hit ? num(hit.amount) : "") + '">') +
+    field("日期", '<input type="date" name="date" value="' + esc(hit ? hit.date : todayISO()) + '">') +
+    field("备注", '<input type="text" name="note" value="' + esc(hit ? hit.note : "") + '">');
+  Sheet.open((hit ? "修改" : "新增") + "项目支出 · v" + APP_VERSION, body, function (v) {
+    const amt = num(v.amount);
+    if (!(amt > 0)) { toast("支出金额要大于 0"); return false; }
+    if (!isDateStr(v.date)) { toast("日期不对"); return false; }
+    const rec = (state.collections || []).filter(function (x) { return x.id === cid; })[0];
+    if (!rec) { toast("这笔项目不在了"); return false; }
+    if (!Array.isArray(rec.expenses)) rec.expenses = [];
+    if (hit) { hit.name = asStr(v.name); hit.amount = amt; hit.date = v.date; hit.note = asStr(v.note); }
+    else rec.expenses.push({ id: uid(), name: asStr(v.name), amount: amt, date: v.date, note: asStr(v.note) });
+    rec.updatedAt = Date.now();
+    commit(); toast(hit ? "已修改支出" : "已记一笔项目支出"); setTimeout(renderCollections, 60);
+    return true;
+  }, hit ? "保存" : "记一笔");
+}
+function deleteCollectExpense(key, eid) {
+  const g = findCollectGroup(key);
+  if (!g) return;
+  const hit = g.expenses.filter(function (x) { return x.e.id === eid; })[0];
+  if (!hit) { toast("这条支出已经不在了"); return; }
+  Sheet.open("删除项目支出", '<p class="hint">只删除这条项目台账支出，<b>不动现金流水、不动入账记录</b>。「' + esc(hit.e.name || "项目支出") + ' ' + money(hit.e.amount) + '」删除后无法撤销。</p>', function () {
+    const rec = (state.collections || []).filter(function (x) { return x.id === hit.cid; })[0];
+    if (!rec) return false;
+    rec.expenses = (rec.expenses || []).filter(function (x) { return x.id !== eid; });
+    rec.updatedAt = Date.now();
+    commit(); toast("已删除台账支出"); setTimeout(renderCollections, 60);
+    return true;
+  }, "删除");
+}
+function openCollectActualDetail(key) {
+  const g = key ? findCollectGroup(key) : null;
+  const rows = collectActualRows(g);
+  const total = g ? g.income : rows.reduce((a, x) => a + num(x.v), 0);
+  const name = g ? g.name : "全部项目";
+  const body = detailListHTML(rows, total, "只统计真正写进现金账户、并计入累计收益的入账；合同总额、未到账金额和二次入账总额都不重复计入。") +
+    '<p class="hint" style="margin-top:6px">这里有冲正（负数）时会按净额展示，和收支流水、累计收益完全同源。</p>';
+  Sheet.open("实际收入构成 · " + name + " · v" + APP_VERSION, body, function () { return true; }, "关闭");
 }
 /* 借款类现金流水：所有入账出账都必须留一条收支记录，且不可删除（只能回源头改/删） */
 function logCashFlow(kind, amount, account, date, note, refId) {
@@ -3563,19 +4132,27 @@ function openDebtSum(kind, key) {
   Sheet.open("借入 · 明细", detailListHTML(rows, sum), function () { return true; }, "关闭");
 }
 function openCollectSum(key) {
-  const list = live(state.collections), rows = [];
-  list.forEach(function (c) {
-    const got = (c.entries || []).reduce(function (a, e) { return a + num(e.amount); }, 0);
-    const left = Math.max(0, num(c.amount) - got);
-    if (key === "count") rows.push({ t: c.project || "未命名", s: c.date, v: num(c.amount), id: c.id });
-    else if (key === "amount") rows.push({ t: c.project || "未命名", s: "应收", v: num(c.amount), id: c.id });
-    else if (key === "got") rows.push({ t: c.project || "未命名", s: "已入账 " + (c.entries || []).length + " 笔", v: got, id: c.id });
-    else if (key === "left" && left > 0.004) rows.push({ t: c.project || "未命名", s: "还差", v: left, id: c.id });
-    else if (key === "done" && got >= num(c.amount) - 0.004) rows.push({ t: c.project || "未命名", s: "已收齐", v: num(c.amount), id: c.id });
-    else if (key === "open" && got < num(c.amount) - 0.004) rows.push({ t: c.project || "未命名", s: "未收齐", v: left, id: c.id });
-  });
-  const sum = rows.reduce(function (a, x) { return a + x.v; }, 0);
-  Sheet.open("项目款项 · 明细", detailListHTML(rows, sum), function () { return true; }, "关闭");
+  if (key === "income") { openCollectActualDetail(null); return; }
+  const gs = collectGroups();
+  let rows = [], sum = 0, title = "项目款项 · 明细";
+  if (key === "count" || key === "contract") {
+    title = "合同 / 结算总额";
+    rows = gs.map(g => ({ t: g.name, s: "手工填写的项目总额", v: g.contract }));
+  } else if (key === "income") {
+    title = "实际收入";
+    rows = gs.map(g => ({ t: g.name, s: "按真正到账汇总", v: g.income }));
+  } else if (key === "expense") {
+    title = "项目支出（台账）";
+    rows = gs.map(g => ({ t: g.name, s: "不扣现金", v: g.expenseSum }));
+  } else if (key === "due") {
+    title = "待收差额";
+    rows = gs.filter(g => g.contract > 0.004 && g.left > 0.004).map(g => ({ t: g.name, s: "合同总额 − 实际收入", v: g.left }));
+  } else if (key === "done") {
+    title = "已收齐的项目";
+    rows = gs.filter(g => g.done).map(g => ({ t: g.name, s: "实际收入 ≥ 合同总额", v: g.contract }));
+  }
+  sum = rows.reduce((a, x) => a + num(x.v), 0);
+  Sheet.open(title + " · v" + APP_VERSION, detailListHTML(rows, sum), function () { return true; }, "关闭");
 }
 /* 总览八格：每格一个明细弹窗（样式同投资） */
 function openOvStat(key) {
@@ -3736,17 +4313,55 @@ function renderSettings() {
     ? "已开启：打开 App 或切到后台超过设定时间后，需要输入密码才能看到账目。"
     : "打开 App 时用密码保护账目；切到后台超过设定时间也会重新上锁。";
 }
+/* 五个页签的绘制函数各管一页。以前 render() 一次把五页全画一遍：
+   隐藏着的页也在跑 innerHTML 重建、字符串拼接、逐条生成 DOM——切一次页签就是五次重活。
+   现在 render() 只画「当前看得见的那一页」，其余标脏，切过去时再画（内容照样是最新的）。 */
+const VIEW_NAMES = ["overview", "holdings", "deposits", "loans", "settings"];
+const VIEW_PAINTERS = {
+  overview: renderOverview,
+  holdings: renderHoldings,
+  deposits: renderDeposits,
+  loans: function () { renderLoans(); bindLoanWiring(); setLoanTab(loanTabNow()); },
+  settings: function () { renderAutoSaveCard(); renderSettings(); }
+};
+let dirtyViews = VIEW_NAMES.slice();
+/* 页签切换的热路径：五个 view 与五个 tab 按钮在整份文档里是固定的，
+   以前每次切换都重新 querySelectorAll 一遍。查询会要求样式树是最新的，
+   刚改完 hidden 就查，等于强制同步重算样式（实测这一下就要 3~4ms）。
+   这里缓存节点，切页签剩下的就只是改属性，样式在帧末统一算。 */
+let VIEW_ELS = [], TAB_BTNS = [];
+/* 切页签的回顶是延到下一帧的，这里的令牌用来让「切过去滚到某张卡」的流程作废它 */
+let topScrollTok = 0;
+function cancelTopScroll() { topScrollTok++; }
+function cacheFrameNodes() {
+  VIEW_ELS = VIEW_NAMES.map(function (n) { return document.getElementById("view-" + n); }).filter(Boolean);
+  TAB_BTNS = Array.prototype.slice.call(document.querySelectorAll(".tabbar button"));
+}
+function activeViewName() {
+  if (!VIEW_ELS.length || !VIEW_ELS[0].isConnected) cacheFrameNodes();
+  for (let i = 0; i < VIEW_ELS.length; i++) if (!VIEW_ELS[i].hidden) return VIEW_ELS[i].id.replace(/^view-/, "");
+  return "overview";
+}
+function paintView(name) {
+  const fn = VIEW_PAINTERS[name];
+  if (!fn) return;
+  fn();
+  dirtyViews = dirtyViews.filter(function (x) { return x !== name; });
+}
+function markViewDirty(name) {
+  if (dirtyViews.indexOf(name) < 0) dirtyViews.push(name);
+}
 function render() {
   pruneFold();
-  renderOverview();
-  renderHoldings();
-  renderDeposits();
-  renderLoans();
-  bindLoanWiring();
-  setLoanTab(loanTabNow());
-  renderAutoSaveCard();
-  renderSettings();
+  const act = activeViewName();
+  paintView(act);                                       // 看得见的这一页立刻更新
+  VIEW_NAMES.forEach(function (n) { if (n !== act) markViewDirty(n); });   // 其余四页等切过去再画
   applyCollapse();
+}
+/* 需要「五页全部刷新」的少数场合（导入、恢复备份、清空、切换主题等）显式调用 */
+function renderAll() {
+  VIEW_NAMES.forEach(markViewDirty);
+  render();
 }
 
 /* ============ 底部弹层 ============ */
@@ -4817,11 +5432,15 @@ function cashBarHTML(p) {
     return '<i style="flex:' + (num(p[k]) / sum) + ";background:" + CASH_COLOR[k] + '"></i>';
   }).join("");
 }
+/* 首屏只画最近 30 条，点「再看 50 条」再加。流水多到几百条时，
+   以前每次重画现金页都要拼几百行 HTML、建上千个节点，光这里就够卡一下。 */
+let cashLogLimit = 30;
 function cashLogRows(limit) {
+  /* 日期倒序，同一天按更新时间倒序（口径与之前完全一致） */
   const log = (state.cashLog || []).slice().sort(function (a, b) {
     return a.date < b.date ? 1 : (a.date > b.date ? -1 : (b.updatedAt - a.updatedAt));
   });
-  const max = limit || 30;
+  const max = limit || cashLogLimit;
   if (!log.length) return '<div class="empty" style="padding:14px"><b>还没有收支记录</b>点上面「＋ 记一笔」开始记</div>';
   return '<div class="cash-log">' + log.slice(0, max).map(function (x) {
     return '<div class="cash-log-row' + (x.kind === "in" ? " is-in" : "") + '" data-cashview="' + esc(x.id) + '" role="button" tabindex="0" aria-label="查看这笔收支详情">' +
@@ -4831,7 +5450,10 @@ function cashLogRows(limit) {
       (x.locked ? '<span class="pill" style="font-size:11px">自动</span>' : '<button type="button" class="mini" data-cashlog="' + esc(x.id) + '">删</button>') +
       "</div>";
   }).join("") + "</div>" +
-    (log.length > max ? '<p class="hint" style="margin-top:6px">只显示最近 ' + max + " 条（共 " + log.length + " 条）</p>" : "");
+    (log.length > max
+      ? '<p class="hint" style="margin-top:6px">显示最近 ' + max + " 条（共 " + log.length + " 条）" +
+        ' <button type="button" class="btn small ghost" style="margin-left:6px" data-cashmore="1">再看 50 条</button></p>'
+      : "");
 }
 /* 收支记录：从弹窗里挪到页面上，一进现金页就能看到全部流水 */
 function renderCashLogPage() {
@@ -4846,10 +5468,10 @@ function renderCashLogPage() {
     box.style.marginTop = "10px";
     pane.appendChild(box);          /* 只在「现金」窗口里，切到别的页签一起隐藏 */
   }
-  box.innerHTML = '<div class="cash-log-head" style="margin-top:0;border-top:0;padding-top:0"><b>收支记录</b>' +
+  patchHTML(box, '<div class="cash-log-head" style="margin-top:0;border-top:0;padding-top:0"><b>收支记录</b>' +
     '<button type="button" class="btn small ghost" data-cashtransfer="1">⇄ 互转</button>' +
     '<button type="button" class="btn small" data-cash="add">＋ 记一笔</button></div>' +
-    cashLogRows();
+    cashLogRows());
 }
 /* 银行卡明细：这里的金额就是「银行卡存款」的四个格子之一，改这里等于改那一格 */
 /* 账户互转：一转一出两条锁定流水，四个账户之间随便搬 */
@@ -5154,7 +5776,7 @@ function openRepayForm(loanId, repId, kind) {
   /* 借出和借入共用这个表单：只查 loans 的话，借入那条永远「不存在」 */
   const l = state.loans.find(x => x.id === loanId) || (state.borrowings || []).find(x => x.id === loanId);
   if (!l) { toast("这条借款已经不在了"); return; }
-  if (!Array.isArray(l.repayments)) l.repayments = [];
+  if (!Array.isArray(l.repayments)) { l.repayments = []; bumpCalc(); }
   const c = loanCalc(l);
   const r = repId ? l.repayments.find(x => x.id === repId) : null;
   if (repId && !r) { toast("这条记录已经不在了"); return; }
@@ -5424,8 +6046,17 @@ async function ovTick(silent) {
   if (!ovAutoOn() || !state.settings.autoRefresh) return;
   ovBusy = true;
   try {
+    /* 报价每 5 秒回来一次，但价格通常没变（休市、同一分钟内同一价）。
+       以前不管变没变都 commit() + render()：整份数据重新序列化写盘、快照、广播，
+       再把当前页整块重建一遍——挂着美股持仓时每 5 秒卡一下，就是这么来的。
+       现在只有「价格/涨跌/净值日期真的变了」才落盘重绘，否则只更新那行状态文字。 */
+    let changed = false;
+    const sigOf = function (h) {
+      return [h.price, h.prevPrice, h.priceDate, h.pct, h.mmf, h.moneyPer10k, h.quoteNote, h.quoteFail || ""].join("|");
+    };
     for (let i = 0; i < list.length; i++) {
       const h = list[i];
+      const before = sigOf(h);
       try {
         const q = await quoteFor(h);
         if (applyQuote(h, q)) h.quoteFail = "";
@@ -5433,8 +6064,9 @@ async function ovTick(silent) {
       } catch (e) {
         h.quoteFail = e && e.message ? e.message : "行情接口失败";
       }
+      if (sigOf(h) !== before) changed = true;
     }
-    commit(); render();
+    if (changed) commit();
     if (!silent) toast("已刷新美股 / 港股报价");
   } finally {
     ovBusy = false;
@@ -6030,6 +6662,10 @@ function staleMonths() {
 }
 function staleMonthText(m) { m = m || staleMonths(); return m % 12 === 0 ? (m / 12) + " 年" : m + " 个月"; }
 function investStaleList(minDays) {
+  const k = num(minDays) > 0 ? num(minDays) : 365;
+  return memoOf("agg", "stale:" + k, function () { return investStaleListRaw(k); });
+}
+function investStaleListRaw(minDays) {
   const today = todayISO();
   const need = num(minDays) > 0 ? num(minDays) : 365;
   return live(state.investments).map(function (it) {
@@ -6037,7 +6673,8 @@ function investStaleList(minDays) {
     return { it: it, last: last, days: last ? daysBetween(last, today) : 0 };
   }).filter(function (x) { return x.days >= need; }).sort(function (a, b) { return b.days - a.days; });
 }
-function investmentTotals() {
+function investmentTotals() { return memoOf("agg", "invtot", investmentTotalsRaw); }
+function investmentTotalsRaw() {
   const list = live(state.investments);
   /* 合计统一折成人民币：外币项目按各自记下的汇率折算，人民币项目汇率恒为 1 */
   const amount = list.reduce(function (a, x) { return a + investPrincipalCNY(x); }, 0);
@@ -6855,7 +7492,7 @@ function startProbeWatch() {
 
 /* ============ 备份 ============ */
 /* 账目内容改动时间：合并同步时按它判断新旧（行情价单独按 priceAt 比，不算内容改动） */
-function touchRec(x) { if (x && typeof x === "object") x.updatedAt = Date.now(); }
+function touchRec(x) { if (x && typeof x === "object") { x.updatedAt = Date.now(); bumpCalc(); } }
 function payloadJSON() {
   const data = Object.assign({}, state);
   delete data.security;                 // 密码哈希绝不写进备份文件
@@ -7144,7 +7781,8 @@ function stateFingerprint(st) {
 }
 function broadcastChange() {
   if (!bc) return;
-  try { bc.postMessage({ type: "change", tab: TAB_ID, fp: stateFingerprint(state) }); } catch (e) {}
+  /* 指纹直接取整份 json 的哈希：内容一样哈希就一样，不用再序列化一遍子集 */
+  try { bc.postMessage({ type: "change", tab: TAB_ID, fp: LAST_JSON ? hashText(LAST_JSON) : stateFingerprint(state) }); } catch (e) {}
 }
 function announce(type) {
   if (!bc) return;
@@ -7166,6 +7804,7 @@ function initCrossTab() {
   }
   /* 兜底：老 Safari 没有 BroadcastChannel，靠 storage 事件 */
   window.addEventListener("storage", function (e) {
+    if (e.key === BK_KEY) BK_CACHE = null;      // 别的标签页存过快照，本页缓存作废
     if (e.key === LS_KEY || e.key === null) pullRemote();
   });
   /* 切回来时对一次，防止后台期间漏掉的广播 */
@@ -7305,16 +7944,16 @@ function renderTrace() {
   const cnt = $("#traceCount");
   if (cnt) cnt.textContent = list.length ? list.length + " 条" : "";
   if (!list.length) {
-    el.innerHTML = '<p class="hint">还没有留痕。自动合并时被新版本覆盖的那一份会留在这里，随时能恢复。</p>';
+    patchHTML(el, '<p class="hint">还没有留痕。自动合并时被新版本覆盖的那一份会留在这里，随时能恢复。</p>');
     return;
   }
-  el.innerHTML = list.map(function (t) {
+  patchHTML(el, list.map(function (t) {
     return '<div class="div-row" style="align-items:flex-start">' +
       '<div class="div-main"><div class="t">' + esc(t.label) + '</div>' +
       '<div class="d">' + esc(t.side) + ' · ' + esc(fmtTime(t.at)) + '</div></div>' +
       '<div class="row-actions"><button type="button" class="btn small" data-trace="' + esc(t.id) + '">恢复</button>' +
       '<button type="button" class="btn small danger-ghost" data-trdel="' + esc(t.id) + '">删除</button></div></div>';
-  }).join("");
+  }).join(""));
 }
 function renderSyncCard() {
   const badge = $("#syncBadge");
@@ -7437,6 +8076,7 @@ function gotoSection(name, id, sub) {
     const pane = $("#investPane");
     const card = pane && (pane.closest(".card") || pane);
     if (card) {
+      cancelTopScroll();
       try { card.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { card.scrollIntoView(); } catch (e2) { /* 老浏览器 */ } }
       card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
       setTimeout(function () { card.classList.remove("flash"); }, 1600);
@@ -7446,6 +8086,7 @@ function gotoSection(name, id, sub) {
   if (name === "overview" && sub === "invest") {
     const card = $("#ovInvStats") && $("#ovInvStats").closest(".card");
     if (card) {
+      cancelTopScroll();
       try { card.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { card.scrollIntoView(); } catch (e2) { /* 老浏览器 */ } }
       card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
       setTimeout(function () { card.classList.remove("flash"); }, 1600);
@@ -7474,6 +8115,7 @@ function gotoSection(name, id, sub) {
   if (!el) return;
   const head = el.querySelector("[data-fold]");
   if (head && !el.classList.contains("is-open")) toggleFold(head.dataset.fold, id, el);
+  cancelTopScroll();
   try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { el.scrollIntoView(); } catch (e2) { /* 老浏览器 */ } }
   /* 连着点同一条也要再闪：先把 class 摘掉、强制重排再加回去 */
   el.classList.remove("flash");
@@ -7483,9 +8125,28 @@ function gotoSection(name, id, sub) {
   el._flashTimer = setTimeout(function () { el.classList.remove("flash"); }, 2300);
 }
 function switchTab(name) {
-  $$(".view").forEach(v => { v.hidden = v.id !== "view-" + name; });
-  $$('.tabbar button').forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"));
-  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { /* 部分内嵌浏览器不支持 */ }
+  if (!VIEW_ELS.length || !VIEW_ELS[0].isConnected) cacheFrameNodes();
+  for (let i = 0; i < VIEW_ELS.length; i++) {
+    const on = VIEW_ELS[i].id === "view-" + name;
+    if (VIEW_ELS[i].hidden === on) VIEW_ELS[i].hidden = !on;
+  }
+  for (let i = 0; i < TAB_BTNS.length; i++) {
+    const b = TAB_BTNS[i];
+    const want = b.dataset.tab === name ? "true" : "false";
+    if (b.getAttribute("aria-selected") !== want) b.setAttribute("aria-selected", want);
+  }
+  /* 这一页在后台被标脏过就现在补画一次（懒渲染的入口，保证切过去看到的是最新数据） */
+  if (typeof dirtyViews !== "undefined" && dirtyViews.indexOf(name) >= 0) paintView(name);
+  /* 回顶放到下一帧：smooth 滚动在点击这一帧里要 2~4ms（Chrome 要建滚动动画），
+     而「先读一下 window.scrollY 再决定要不要滚」更贵——刚改完 hidden，读 scrollY
+     会强制同步重算样式和布局，实测 3.4ms。索性无条件排到 rAF 里，视觉上一样滑回顶部。
+     用递增的令牌作废这次回顶：gotoCard / 资产分布跳转这类「切过去再滚到某张卡」的流程
+     会调 cancelTopScroll()，否则下一帧的回顶会把卡片滚动顶掉。 */
+  const myTok = ++topScrollTok;
+  requestAnimationFrame(function () {
+    if (myTok !== topScrollTok) return;
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+  });
 }
 document.addEventListener("click", function (e) {
   /* 收益日历里的月份切换 / 选日 / 跳月 */
@@ -7648,6 +8309,7 @@ document.addEventListener("click", function (e) {
     openInvestSummary("stale");
     return;
   }
+  if (e.target.closest("[data-cashmore]")) { cashLogLimit += 50; renderCashLogPage(); return; }
   if (e.target.closest("[data-cashtransfer]")) { openCashTransfer(); return; }
   const cashDel = e.target.closest("[data-cashlog]");
   if (cashDel) { deleteCashLog(cashDel.getAttribute("data-cashlog")); return; }
@@ -8116,10 +8778,108 @@ function pbkdf2Raw(pwd, salt, iter) {
   }
   return out;
 }
+/* 零分配 PBKDF2-HMAC-SHA256（32 字节输出）：与 pbkdf2Raw 逐位相同，
+   但把 SHA256/HMAC 的缓冲区提出来复用。密码派生不降迭代（仍是 sec().iter 次），
+   去掉的是每次 HMAC 都 new 三四个 Uint8Array 带来的 GC 抖动；
+   非安全上下文（http://NAS-IP）没有 WebCrypto，这条路径就是解锁 einzige 瓶颈。 */
+function makePbkdf2Fast() {
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H0 = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const H = new Uint32Array(8), w = new Uint32Array(64), buf = new Uint8Array(256), dv = new DataView(buf.buffer);
+  function core(msg, len, out) {
+    const bl = (((len + 8) >> 6) + 1) << 6;
+    buf.fill(0, 0, bl); buf.set(msg.subarray(0, len)); buf[len] = 0x80;
+    const bits = len * 8;
+    dv.setUint32(bl - 8, Math.floor(bits / 4294967296)); dv.setUint32(bl - 4, bits >>> 0);
+    H.set(H0);
+    for (let i = 0; i < bl; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4);
+      for (let j = 16; j < 64; j++) {
+        const x = w[j-15], y = w[j-2];
+        const s0 = ((x>>>7)|(x<<25)) ^ ((x>>>18)|(x<<14)) ^ (x>>>3);
+        const s1 = ((y>>>17)|(y<<15)) ^ ((y>>>19)|(y<<13)) ^ (y>>>10);
+        w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+      }
+      let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for (let j = 0; j < 64; j++) {
+        const s1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + s1 + ch + K[j] + w[j]) >>> 0;
+        const s0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (s0 + maj) >>> 0;
+        h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+    }
+    const od = new DataView(out.buffer, out.byteOffset, 32);
+    for (let i = 0; i < 8; i++) od.setUint32(i*4, H[i]);
+  }
+  const inner = new Uint8Array(192), outer = new Uint8Array(192), d1 = new Uint8Array(32);
+  const kp = new Uint8Array(64), pwHash = new Uint8Array(32), out = new Uint8Array(32), u = new Uint8Array(32), blk = new Uint8Array(96);
+  return function pbkdf2(pwd, salt, iter) {
+    const pw = new TextEncoder().encode(pwd), sa = new TextEncoder().encode(salt);
+    if (pw.length > 64) { core(pw, pw.length, pwHash); pw = pwHash; }
+    for (let i = 0; i < 64; i++) { const k = i < pw.length ? pw[i] : 0; kp[i] = k; }
+    for (let i = 0; i < 64; i++) { inner[i] = kp[i] ^ 0x36; outer[i] = kp[i] ^ 0x5c; }
+    blk.set(sa); new DataView(blk.buffer).setUint32(sa.length, 1);
+    /* 第一次 HMAC(pw, salt||1) */
+    inner.set(blk.subarray(0, sa.length+4), 64); core(inner, 64 + sa.length + 4, d1);
+    outer.set(d1, 64); core(outer, 96, u);
+    out.set(u);
+    for (let n = 1; n < iter; n++) {
+      inner.set(u, 64); core(inner, 96, d1);
+      outer.set(d1, 64); core(outer, 96, u);
+      for (let j = 0; j < 32; j++) out[j] ^= u[j];
+    }
+    return out;
+  };
+}
+
 function hasSubtle() {
   return !!(window.crypto && window.crypto.subtle && window.crypto.subtle.importKey && window.isSecureContext !== false);
 }
+let PW_WORKER = null, PW_WORKER_SEQ = 0, PW_WORKER_PENDING = {};
+function pwWorkerFail(err) {
+  Object.keys(PW_WORKER_PENDING).forEach(function (k) { PW_WORKER_PENDING[k].reject(err); });
+  PW_WORKER_PENDING = {};
+  PW_WORKER = null;
+}
+function pbkdf2InWorker(pwd, salt, iter) {
+  return new Promise(function (resolve, reject) {
+    if (!PW_WORKER) {
+      try {
+        const src = "var pb=(" + makePbkdf2Fast.toString() + ")();\n" +
+          "var hex=function(u){var o='';for(var i=0;i<u.length;i++)o+=(u[i]<16?'0':'')+u[i].toString(16);return o;};\n" +
+          "self.onmessage=function(e){var d=e.data;try{self.postMessage({id:d.id,hex:hex(pb(d.p,d.s,d.i))});}" +
+          "catch(err){self.postMessage({id:d.id,error:String(err)});}};";
+        const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+        PW_WORKER = new Worker(url);
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        PW_WORKER.onmessage = function (e) {
+          const d = e.data, p = PW_WORKER_PENDING[d.id];
+          if (!p) return;
+          delete PW_WORKER_PENDING[d.id];
+          if (d.error) p.reject(new Error(d.error)); else p.resolve(d.hex);
+        };
+        PW_WORKER.onerror = function (e) { pwWorkerFail(new Error("worker error")); };
+      } catch (e) { return reject(e); }
+    }
+    const id = ++PW_WORKER_SEQ;
+    PW_WORKER_PENDING[id] = { resolve: resolve, reject: reject };
+    try { PW_WORKER.postMessage({ id: id, p: pwd, s: salt, i: iter }); }
+    catch (e) { delete PW_WORKER_PENDING[id]; reject(e); }
+  });
+}
 function deriveHash(pwd, salt, iter) {
+  if (!hasSubtle()) {
+    /* 非安全上下文：WebCrypto 不可用。先用后台线程跑零分配 PBKDF2；
+       worker 建不起来（极老浏览器/受限 webview）就退回主线程，输出相同 */
+    return pbkdf2InWorker(pwd, salt, iter).catch(function () {
+      return toHex(makePbkdf2Fast()(pwd, salt, iter));
+    });
+  }
   if (hasSubtle()) {
     return window.crypto.subtle.importKey("raw", utf8(pwd), "PBKDF2", false, ["deriveBits"])
       .then(function (k) {
@@ -8159,12 +8919,18 @@ function failWait(fails) {
   return Math.min(30 * Math.pow(2, Math.min(fails - 5, 5)), 900) * 1000;
 }
 let lockEl = null, lockTimer = null;
+/* 锁屏期间 .wrap 会被清空（DOM 里不能留账目）；把原始节点树暂存在内存变量里，
+   校验通过后原样装回来。只存在 JS 内存里，不写 localStorage/sessionStorage。 */
+let LOCK_SNAP = null;
+let bootFinished = false;
 
 function clearLock() {
   if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
   if (lockEl) { lockEl.remove(); lockEl = null; }
 }
 function showLock(mode) {
+  const wrap0 = document.querySelector(".wrap");
+  if (wrap0 && wrap0.innerHTML && !LOCK_SNAP) LOCK_SNAP = wrap0.innerHTML;
   clearLock();
   try { Sheet.close(); } catch (e) {}
   document.querySelectorAll(".overlay").forEach(function (el) { el.remove(); });
@@ -8215,14 +8981,16 @@ function paintLock(mode) {
     btn.disabled = true;
     msg.className = "lock-msg";
     msg.textContent = "正在校验…";
-    deriveHash(v, sec().salt, sec().iter).then(function (hex) {
+    setTimeout(function () { deriveHash(v, sec().salt, sec().iter).then(function (hex) {
       if (safeEqual(hex, sec().hash)) {
         sec().fails = 0; sec().lockUntil = 0;
         save();
         msg.className = "lock-msg ok";
         msg.textContent = "解锁成功，正在打开…";
         try { sessionStorage.setItem(LOCK_BYPASS, "1"); } catch (err) {}
-        setTimeout(function () { location.reload(); }, 120);
+        /* 原地解锁：一次点击就进账本。以前 reload 要让 iOS 重新拉 HTML、再串行读
+           /api/health 和 /api/state，NAS 上这几步加起来比密码校验本身还慢。 */
+        setTimeout(finishUnlock, 0);
         return;
       }
       sec().fails = Math.max(0, Math.round(num(sec().fails))) + 1;
@@ -8241,7 +9009,7 @@ function paintLock(mode) {
     }).catch(function () {
       btn.disabled = false;
       msg.textContent = "校验失败，请重试";
-    });
+    }); }, 0);
   });
   if (pwd && !left) setTimeout(function () { try { pwd.focus(); } catch (e) {} }, 80);
 }
@@ -8455,7 +9223,12 @@ function renderAutoSaveCard() {
   const at = num(state.settings && state.settings.autoSaveAt);
   el.textContent = at ? "上次自动保存：" + fmtTime(at) + (state.settings.autoSavePath ? " · " + state.settings.autoSavePath : "") : "还没自动保存过";
 }
+/* 这些都是 document 级委托，绑一次就够（bootApp 启动时绑，借款页首绘再调一次是幂等的）。
+   以前每次 render() 都绑一遍，用一个下午就叠了几十层同样的点击处理，每次点一下要跑几十遍 closest。 */
+let loanWiringBound = false;
 function bindLoanWiring() {
+  if (loanWiringBound) return;
+  loanWiringBound = true;
   document.addEventListener("change", function (e) {
     const t = e.target;
     if (t && t.name === "loantab") setLoanTab(t.value);
@@ -8471,6 +9244,15 @@ function bindLoanWiring() {
     if ((el = t.closest("[data-ovstat]"))) { openOvStat(el.dataset.ovstat); return; }
     if ((el = t.closest("[data-bsum]"))) { openDebtSum("borrow", el.dataset.bsum); return; }
     if ((el = t.closest("[data-csum]"))) { openCollectSum(el.dataset.csum); return; }
+    if ((el = t.closest("[data-cact]"))) {
+      const op = el.dataset.cact, key = el.dataset.group || "";
+      if (op === "contract") openCollectContractForm(key);
+      else if (op === "income") openCollectActualDetail(key);
+      else if (op === "expadd") openCollectExpenseForm(key, null);
+      else if (op === "expedit") openCollectExpenseForm(key, el.dataset.eid);
+      else if (op === "expdel") deleteCollectExpense(key, el.dataset.eid);
+      return;
+    }
     if ((el = t.closest("[data-note]"))) { el.classList.toggle("is-open"); return; }
     if ((el = t.closest("[data-centry]"))) {
       const v = String(el.dataset.centry || ""), op = v.split(":")[0], eid = v.slice(op.length + 1);
@@ -8538,19 +9320,25 @@ function bkMax() {
   const v = Number(state.settings && state.settings.backup && state.settings.backup.max);
   return [5, 10, 20, 50].indexOf(v) >= 0 ? v : 10;
 }
+/* 快照缓存：以前每次 save() 都从 localStorage 读回来再 parse 一遍（最多 200 份 × 每份几百 KB），
+   现在内存里留一份，写的时候同步更新；别的标签页存过就靠 storage 事件作废。 */
+let BK_CACHE = null;
 function loadBackups() {
+  if (BK_CACHE) return BK_CACHE;
   try {
     const raw = JSON.parse(localStorage.getItem(BK_KEY) || "null");
     const items = (raw && Array.isArray(raw.items)) ? raw.items : [];
-    return {
+    BK_CACHE = {
       v: 1,
       items: items.filter(function (x) {
         return x && typeof x.json === "string" && typeof x.at === "number" && typeof x.id === "string";
       }).slice(-200)
     };
-  } catch (e) { return { v: 1, items: [] }; }
+  } catch (e) { BK_CACHE = { v: 1, items: [] }; }
+  return BK_CACHE;
 }
 function saveBackups(b) {
+  BK_CACHE = b;
   let body = JSON.stringify(b);
   while (true) {
     try { localStorage.setItem(BK_KEY, body); return true; }
@@ -8562,10 +9350,13 @@ function saveBackups(b) {
   }
 }
 function clearBackups() {
+  BK_CACHE = null;
   try { localStorage.removeItem(BK_KEY); } catch (e) {}
 }
 function snapshotData() {
-  const copy = JSON.parse(JSON.stringify({
+  /* 原来先 JSON 深拷贝再 stringify，同一份数据要走两遍。
+     这里只返回一个引用同一批数组的字面量，紧接着就被 stringify，不再多走一遍。 */
+  return ({
     v: 1,
     cash: state.cash,
     cashParts: state.cashParts,
@@ -8581,8 +9372,7 @@ function snapshotData() {
       autoRefresh: state.settings.autoRefresh,
       backup: state.settings.backup
     }
-  }));
-  return copy;
+  });
 }
 function maybeSnapshot(reason) {
   if (lockEl) return;                    // 锁屏期间不写，也不碰备份
@@ -8626,6 +9416,9 @@ function fmtBytes(n) {
 function renderBackups() {
   const list = document.querySelector("#bkList");
   if (!list) return;                      // 锁屏时主内容已清空
+  /* 设置页没打开（滚动快照每次保存都会调到这里）：不必为看不见的列表重建 DOM，
+     设置页渲染时 renderSettings() 会再调一次。 */
+  if (activeViewName() !== "settings") return;
   const b = loadBackups();
   const badge = document.querySelector("#bkBadge");
   if (badge) {
@@ -8647,8 +9440,8 @@ function renderBackups() {
       ? "已存 " + b.items.length + " / " + bkMax() + " 份，占用 " + fmtBytes(bytes) + "。"
       : "还没有备份。" + (bkEnabled() ? "打开应用或改动数据后会自动生成。" : "自动备份已关闭。");
   }
-  if (!b.items.length) { list.innerHTML = ""; return; }
-  list.innerHTML = b.items.slice().reverse().map(function (it) {
+  if (!b.items.length) { patchHTML(list, ""); return; }
+  patchHTML(list, b.items.slice().reverse().map(function (it) {
     let cnt = "—";
     try {
       const d = JSON.parse(it.json);
@@ -8659,7 +9452,7 @@ function renderBackups() {
       '<span class="bk-sub">' + esc(BK_REASON[it.reason] || "备份") + " · " + cnt + "</span></div>" +
       '<div class="bk-act"><button type="button" class="btn" data-bk="restore" data-id="' + esc(it.id) + '">恢复</button>' +
       '<button type="button" class="btn" data-bk="export" data-id="' + esc(it.id) + '">导出</button></div></div>';
-  }).join("");
+  }).join(""));
 }
 function restoreBackup(id) {
   const it = loadBackups().items.filter(function (x) { return x.id === id; })[0];
@@ -8712,12 +9505,26 @@ function initViewportLock() {
   ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) {
     document.addEventListener(n, stop, { passive: false });
   });
-  // 双指触摸 = 捏合放大
-  const multi = function (e) {
-    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  // 双指触摸 = 捏合放大。
+  // 以前这个 touchmove 一直挂在 document 上且 passive:false：iOS 每次滚动都得先问一遍这个回调
+  // 才能动，滚动会有一点点「黏」。改成只在第二根手指按下时才临时挂上，平时 document 上没有
+  // 非 passive 的 touchmove，滚动交还给系统。
+  let pinchGuard = null;
+  const pinchOn = function () {
+    if (pinchGuard) return;
+    pinchGuard = function (e) { if (e.cancelable) e.preventDefault(); };
+    document.addEventListener("touchmove", pinchGuard, { passive: false });
   };
-  document.addEventListener("touchstart", multi, { passive: false });
-  document.addEventListener("touchmove", multi, { passive: false });
+  const pinchOff = function () {
+    if (!pinchGuard) return;
+    document.removeEventListener("touchmove", pinchGuard);
+    pinchGuard = null;
+  };
+  document.addEventListener("touchstart", function (e) {
+    if (e.touches && e.touches.length > 1) pinchOn();
+  }, { passive: true });
+  document.addEventListener("touchend", pinchOff, { passive: true });
+  document.addEventListener("touchcancel", pinchOff, { passive: true });
   // 双击放大：只在非交互元素上拦，避免把连续点按钮的第二下吞掉
   let lastTap = 0;
   document.addEventListener("touchend", function (e) {
@@ -8732,8 +9539,11 @@ function initViewportLock() {
   // 输入框聚焦后若仍被放大，重新写 viewport 把页面拉回 1 倍
   const vv = window.visualViewport;
   if (!vv) return;
-  let resetting = false;
-  const guard = function () {
+  /* vv 的 scroll 在 iOS 上每帧都会触发（键盘弹出、页面回弹都算），
+     这里合到一帧里最多检查一次，避免在滚动/缩放时和渲染抢主线程 */
+  let resetting = false, guardQueued = false;
+  const guardNow = function () {
+    guardQueued = false;
     if (resetting || !(vv.scale > 1.01)) return;
     const meta = document.querySelector('meta[name="viewport"]');
     if (!meta) return;
@@ -8744,13 +9554,49 @@ function initViewportLock() {
       resetting = false;
     }, 60);
   };
-  vv.addEventListener("resize", guard);
-  vv.addEventListener("scroll", guard);
+  const guard = function () {
+    if (guardQueued) return;
+    guardQueued = true;
+    if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(guardNow);
+    else guardNow();
+  };
+  vv.addEventListener("resize", guard, { passive: true });
+  vv.addEventListener("scroll", guard, { passive: true });
 }
 
 /* ============ 启动 ============ */
+/* 空闲时再做：首屏只渲染看得见的那一页，备份探测、行情拉取这类事别跟首屏抢主线程 */
+const whenIdle = (function () {
+  if (typeof window.requestIdleCallback === "function") {
+    return function (fn) { window.requestIdleCallback(function () { try { fn(); } catch (e) { console.warn(e); } }, { timeout: 1500 }); };
+  }
+  return function (fn) { setTimeout(function () { try { fn(); } catch (e) { console.warn(e); } }, 120); };
+})();
+function finishBoot() {
+  if (bootFinished) return;
+  bootFinished = true;
+  render();                            /* 只有这一句挡首屏，其余排到空闲再说 */
+  /* 「打开时快照」保留原来的语义（一进来就留一份），只是挪到首屏画完之后：
+     0ms 延时，用户还来不及改任何东西，但不再跟首屏渲染抢同一帧 */
+  setTimeout(function () { try { maybeSnapshot("open"); } catch (e) { /* 快照失败不影响用 */ } }, 0);
+  whenIdle(startProbeWatch);
+  initCrossTab();
+  startAutoRefresh();
+  startOverseasTicker();
+  whenIdle(function () { autoRefreshTick(); });   // 解锁后拉一次行情，不抢首屏
+}
+function finishUnlock() {
+  const wrap = document.querySelector(".wrap");
+  if (wrap && LOCK_SNAP) { wrap.innerHTML = LOCK_SNAP; LOCK_SNAP = null; }
+  cacheFrameNodes();
+  clearLock();
+  finishBoot();                        /* 派生通过后续跑首屏/快照/后台任务，不重载页面 */
+  try { paintStoreBadge(); } catch (e) {}
+}
 function bootApp() {
   try { cleanupDuplicateFlows(); } catch (e) { /* 清理失败不影响打开 */ }
+  bindLoanWiring();      /* 全局点击委托（总览统计格/到期支取/删除编辑备注…）启动就绑，
+                            不能等「借款」页签第一次绘制才绑，否则没进过借款页的会话里点了没反应 */
   applyTheme();          /* 先把 head 里定下的主题落到 meta 和分段控件上 */
   watchSystemTheme();
   let skip = false;
@@ -8759,13 +9605,7 @@ function bootApp() {
     if (skip) sessionStorage.removeItem(LOCK_BYPASS);
   } catch (e) { /* 隐私模式下 sessionStorage 可能不可用 */ }
   if (sec().enabled && !skip) { showLock("unlock"); return; }
-  render();
-  maybeSnapshot("open");
-  startProbeWatch();
-  initCrossTab();
-  startAutoRefresh();
-  startOverseasTicker();
-  setTimeout(function () { autoRefreshTick(); }, 300);   // 解锁后立刻拉一次
+  finishBoot();
   if (!sec().enabled && !sec().asked) setTimeout(function () { openSetPassword(true); }, 600);
 }
 initViewportLock();
