@@ -1324,7 +1324,7 @@ function fmtStampText(v) {
 }
 /* .109：纯性能版本（懒渲染 / 格式化缓存 / 落盘只序列化一次 / 长列表分批 / CSS 去模糊），
    业务口径与 .108 完全一致 */
-const APP_VERSION = "2026-11-20.115";
+const APP_VERSION = "2026-11-20.116";
 /* normalize 丢弃掉的无效还款记录数（金额 ≤ 0），load() 里提示一次 */
 let droppedReps = 0;
 /* 老结构 {amount, interest} 迁移成 {principal, interest} 的条数（启动时提示一次） */
@@ -8921,7 +8921,12 @@ function failWait(fails) {
 let lockEl = null, lockTimer = null;
 /* 锁屏期间 .wrap 会被清空（DOM 里不能留账目）；把原始节点树暂存在内存变量里，
    校验通过后原样装回来。只存在 JS 内存里，不写 localStorage/sessionStorage。 */
-let LOCK_SNAP = null;
+/* .116 原地解锁：保存 .wrap 节点本身，不再用 innerHTML 字符串重建。
+   旧做法 innerHTML="" + 字符串快照 + innerHTML=快照 会把 .wrap 里所有元素换成全新节点，
+   绑在元素上的顶层监听（收益日历/刷新行情/设置页开关等）全部丢失，
+   只剩绑在 document 上的委托（切页签）幸存 —— 解锁后能切页签、按钮却点了没反应。
+   摘下节点再插回，事件绑定随节点一起保留，同时锁屏期间 body 里仍无账目 DOM。 */
+let LOCK_NODE = null, LOCK_NEXT = null;
 let bootFinished = false;
 
 function clearLock() {
@@ -8930,12 +8935,14 @@ function clearLock() {
 }
 function showLock(mode) {
   const wrap0 = document.querySelector(".wrap");
-  if (wrap0 && wrap0.innerHTML && !LOCK_SNAP) LOCK_SNAP = wrap0.innerHTML;
+  if (wrap0 && wrap0.parentNode && !LOCK_NODE) {
+    LOCK_NODE = wrap0;
+    LOCK_NEXT = wrap0.nextSibling;      /* 记住原位（通常紧挨 #toastHost） */
+    wrap0.parentNode.removeChild(wrap0);/* 整块摘下：节点与事件绑定都留在对象里，body 里不再有账目 DOM */
+  }
   clearLock();
   try { Sheet.close(); } catch (e) {}
   document.querySelectorAll(".overlay").forEach(function (el) { el.remove(); });
-  const wrap = document.querySelector(".wrap");
-  if (wrap) wrap.innerHTML = "";   // 锁屏期间 DOM 里不留任何账目数据
   document.title = "財PFM";
   lockEl = document.createElement("div");
   lockEl.className = "lock";
@@ -9586,8 +9593,15 @@ function finishBoot() {
   whenIdle(function () { autoRefreshTick(); });   // 解锁后拉一次行情，不抢首屏
 }
 function finishUnlock() {
-  const wrap = document.querySelector(".wrap");
-  if (wrap && LOCK_SNAP) { wrap.innerHTML = LOCK_SNAP; LOCK_SNAP = null; }
+  if (LOCK_NODE) {
+    try {
+      if (LOCK_NEXT && LOCK_NEXT.parentNode === document.body) document.body.insertBefore(LOCK_NODE, LOCK_NEXT);
+      else document.body.appendChild(LOCK_NODE);
+    } catch (e) {
+      try { document.body.appendChild(LOCK_NODE); } catch (e2) {}
+    }
+    LOCK_NODE = null; LOCK_NEXT = null;
+  }
   cacheFrameNodes();
   clearLock();
   finishBoot();                        /* 派生通过后续跑首屏/快照/后台任务，不重载页面 */
