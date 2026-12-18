@@ -342,6 +342,8 @@ html[data-theme="dark"] .tag.gold{background:color-mix(in srgb,#f0c040 20%,trans
 .notes li{margin-bottom:5px}
 .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .btn-grid .btn{padding:12px 8px;font-size:13.5px}
+.seg-trace{gap:6px;margin-top:10px;margin-bottom:9px}
+.seg-trace span{padding:8px 2px;font-size:12px}
 
 .overlay{position:fixed;inset:0;z-index:100;background:rgba(10,13,18,.42);
   display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s ease;
@@ -880,7 +882,7 @@ html[data-theme="dark"] #ovInvStats .stat[data-goto]:hover,html[data-theme="dark
   <header class="top">
     <div class="brand">
       <div class="logo">¥</div>
-      <div><b>財PFM</b><small>持仓 · 定存 · 汇总 · <span class="ver">v163</span></small></div>
+      <div><b>財PFM</b><small>持仓 · 定存 · 汇总 · <span class="ver">v165</span></small></div>
     </div>
     <div class="head-actions">
       <button type="button" class="btn small" id="btnIncomeCal" aria-label="打开收益日历">收益日历</button>
@@ -1075,6 +1077,31 @@ html[data-theme="dark"] #ovInvStats .stat[data-goto]:hover,html[data-theme="dark
         <p class="hint" style="margin-top:6px">「同步」会把本机数据和你选的备份<b>合并</b>：按条目身份和改动时间判断新旧，冲突项逐条让你确认，合并前自动存一份备份。全程不联网、不上传。</p>
       </div>
 
+      <div class="card" id="nasCard">
+        <div class="card-head"><h2>NAS 云账本</h2><span class="pill off" id="nasBadge">未启用</span></div>
+        <p class="hint">账本保存在家里 NAS 的 JSON 文件，多台设备填同一个地址和令牌就是同一份账。改动会自动上传；断网时先存本机，联网后自动补同步。本机数据仍保留一份作离线回退。</p>
+        <div class="field" style="margin-top:10px">
+          <label>账本 API 地址</label>
+          <input type="text" id="nasUrl" placeholder="https://你的前缀.ddnsto.com/api/ledger" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label>访问令牌</label>
+          <input type="password" id="nasToken" placeholder="和 NAS .env 里的 API_TOKEN 一致" autocomplete="off">
+        </div>
+        <div class="chk" style="margin-top:10px">
+          <input type="checkbox" id="nasAuto">
+          <label for="nasAuto">改动后自动上传到 NAS</label>
+        </div>
+        <div class="btn-grid" style="margin-top:10px">
+          <button type="button" class="btn" id="btnNasSave">保存设置</button>
+          <button type="button" class="btn" id="btnNasTest">测试连接</button>
+          <button type="button" class="btn" id="btnNasPull">从 NAS 拉取</button>
+          <button type="button" class="btn" id="btnNasPush">上传到 NAS</button>
+        </div>
+        <p class="hint" id="nasState" style="margin-top:9px">未启用。填好地址和令牌，点「保存设置」。</p>
+        <p class="hint" style="margin-top:6px">「上传到 NAS」会用本机账本覆盖云端，用于首次把老账迁上去；「从 NAS 拉取」会按条目把云端数据并回本机（本机已有条目优先）。令牌只存在这台设备的浏览器里，不会写进账本、导出文件或备份。</p>
+      </div>
+
       <div class="card">
         <div class="card-head"><h2>记录管理</h2><span class="pill" id="hideBadge">0 条已隐藏</span></div>
         <button type="button" class="btn" id="btnHidden" style="width:100%">隐藏的记录</button>
@@ -1098,6 +1125,14 @@ html[data-theme="dark"] #ovInvStats .stat[data-goto]:hover,html[data-theme="dark
 
       <div class="card">
         <div class="card-head"><h2>版本留痕</h2><span class="hint" id="traceCount"></span></div>
+        <div class="seg seg-trace" id="traceSeg">
+          <label><input type="radio" name="traceLimit" value="10"><span>10</span></label>
+          <label><input type="radio" name="traceLimit" value="20"><span>20</span></label>
+          <label><input type="radio" name="traceLimit" value="50"><span>50</span></label>
+          <label><input type="radio" name="traceLimit" value="100"><span>100</span></label>
+          <label><input type="radio" name="traceLimit" value="all"><span>全部</span></label>
+        </div>
+        <p class="hint" style="margin-top:9px">选择想看多少条操作记录，选择会被记住。留痕最多保存 60 条。</p>
         <div id="traceList" class="list"></div>
       </div>
 
@@ -1295,6 +1330,7 @@ function toast(msg){
 const STORE_KEY = 'licai_jizhang_v1';
 const BK_KEY    = 'licai_jizhang_backups_v1';
 const TRACE_KEY = 'licai_jizhang_traces_v1';
+const TRACE_LIMIT_KEY = 'licai_jizhang_trace_limit_v1';
 const LS_AS     = 'licai_jizhang_autosave_v1';
 
 const DEFAULT_ACCOUNTS = [
@@ -1366,6 +1402,7 @@ function save(silent){
   if (!silent && bc) { try { bc.postMessage({ type: 'sync', ts: Date.now() }); } catch (e) {} }
   if (!silent) { scheduleAutoBackup(); }
   renderSyncStatus();
+  if (typeof scheduleNasPush === 'function') scheduleNasPush('local edit');
 }
 
 if (bc) {
@@ -1378,8 +1415,222 @@ if (bc) {
   };
 }
 window.addEventListener('storage', ev => {
-  if (ev.key === STORE_KEY) { S = loadState(); UI.lastSync = Date.now(); renderAll(); }
+  if (ev.key === STORE_KEY && !nasApplying) { S = loadState(); UI.lastSync = Date.now(); renderAll(); }
 });
+
+
+/* ================= NAS 云账本同步（v165） =================
+ * 设计要点：
+ * - 账本真源在 NAS 的 JSON 文件；本机 localStorage 仍是工作库 + 离线回退。
+ * - 配置（地址/令牌/rev）存在独立 key，不进 S，因此不会被导出、备份、同步带走。
+ * - 乐观锁：PUT 带 baseRev，服务端 rev 不一致回 409，客户端并回云端后重试一次。
+ * - 合并规则沿用 v163「合并导入」：按 id 合并，本机条目优先，只补云端独有的 id。
+ * - 已知局限：加法合并无法表达「删除」，一台设备删掉的条目可能被另一台拉回（文档已标注）。
+ */
+const NAS_KEY = 'licai_nas_cfg_v1';
+const NAS_ARR_KEYS = ['holdings','deposits','investments','loans','borrows','collects','reimProjects','reimburses','trades','wealths','wealthLogs'];
+let nasCfg = (() => {
+  try { return Object.assign({url:'',token:'',auto:true,rev:0,lastSyncAt:0,deviceId:'',lastError:''},
+    JSON.parse(localStorage.getItem(NAS_KEY) || '{}')); }
+  catch (e) { return {url:'',token:'',auto:true,rev:0,lastSyncAt:0,deviceId:'',lastError:''}; }
+})();
+let nasTimer = null, nasBusy = false, nasDirty = false, nasApplying = false;
+
+function saveNasCfg(){ try { localStorage.setItem(NAS_KEY, JSON.stringify(nasCfg)); } catch (e) {} }
+
+function nasEndpoint(){
+  let u = (nasCfg.url || '').trim();
+  if (!u) return '';
+  u = u.replace(/\/+$/, '');
+  if (/\/api\/ledger$/.test(u)) return u;
+  if (/\/api$/.test(u)) return u + '/ledger';
+  return u + '/api/ledger';
+}
+function nasReady(){ return !!(nasEndpoint() && nasCfg.token); }
+function nasDevice(){
+  if (!nasCfg.deviceId) {
+    try { nasCfg.deviceId = 'dev-' + Math.random().toString(36).slice(2,10); saveNasCfg(); }
+    catch (e) { nasCfg.deviceId = 'dev-unknown'; }
+  }
+  return nasCfg.deviceId;
+}
+
+async function nasFetch(path, opts){
+  const ep = nasEndpoint();
+  if (!ep) throw new Error('未填写 API 地址');
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => { if (ctl) ctl.abort(); }, 12000);
+  try {
+    const res = await fetch(ep + path, Object.assign({
+      method: 'GET',
+      cache: 'no-store',
+      headers: { 'X-Token': nasCfg.token },
+    }, opts || {}, ctl ? { signal: ctl.signal } : {}));
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const err = new Error((body && (body.error || body.message)) || ('HTTP ' + res.status));
+      err.status = res.status; err.body = body; throw err;
+    }
+    return body;
+  } finally { clearTimeout(t); }
+}
+
+/* 本机 + 云端 按 id 加法合并（本机优先），覆盖所有账目数组 */
+function nasMerge(local, remote){
+  const out = JSON.parse(JSON.stringify(local || {}));
+  if (!remote || typeof remote !== 'object') return out;
+  NAS_ARR_KEYS.forEach(k => {
+    const base = Array.isArray(out[k]) ? out[k] : [];
+    const map = new Map(base.map(x => [x && x.id, x]).filter(x => x[0]));
+    (Array.isArray(remote[k]) ? remote[k] : []).forEach(x => {
+      if (x && x.id && !map.has(x.id)) map.set(x.id, x);
+    });
+    out[k] = Array.from(map.values());
+  });
+  const lc = (local && local.cash) || {}, rc = (remote && remote.cash) || {};
+  const acc = Array.isArray(lc.accounts) ? lc.accounts : [];
+  const amap = new Map(acc.map(x => [x && x.id, x]).filter(x => x[0]));
+  (Array.isArray(rc.accounts) ? rc.accounts : []).forEach(x => {
+    if (x && x.id && !amap.has(x.id)) amap.set(x.id, x);
+  });
+  out.cash = Object.assign({}, lc, { accounts: Array.from(amap.values()) });
+  const lg = Array.isArray(lc.log) ? lc.log : [];
+  const lmap = new Map(lg.map(x => [x && x.id, x]).filter(x => x[0]));
+  (Array.isArray(rc.log) ? rc.log : []).forEach(x => {
+    if (x && x.id && !lmap.has(x.id)) lmap.set(x.id, x);
+  });
+  out.cash.log = Array.from(lmap.values());
+  return out;
+}
+
+function nasApplyState(state, rev){
+  nasApplying = true;
+  try {
+    S = Object.assign(blankState(), state || {});
+    S.settings = Object.assign(blankState().settings, (state && state.settings) || {});
+    S.cash = Object.assign(blankState().cash, (state && state.cash) || {});
+    save(true);
+    if (rev !== undefined && rev !== null) { nasCfg.rev = rev; saveNasCfg(); }
+  } finally { nasApplying = false; }
+  renderAll();
+}
+
+function nasStatus(text, cls){
+  const el = document.getElementById('nasBadge'), st = document.getElementById('nasState');
+  if (el) { el.textContent = (text || '').split('·')[0].trim() || '未启用'; el.className = 'pill ' + (cls || 'off'); }
+  if (st && text) st.textContent = text;
+}
+
+/* 上传：baseRev 乐观锁；冲突则并回云端后重试一次 */
+async function nasPush(manual){
+  if (!nasReady()) { if (manual) toast('请先填好 API 地址和令牌'); return false; }
+  if (nasBusy) { if (manual) toast('正在同步，请稍候'); return false; }
+  nasBusy = true; nasStatus('同步中…', '');
+  try {
+    const r = await nasFetch('', { method:'PUT',
+      headers: { 'X-Token': nasCfg.token, 'Content-Type':'application/json' },
+      body: JSON.stringify({ baseRev: nasCfg.rev || 0, device: nasDevice(), state: S }) });
+    nasCfg.rev = r.rev; nasCfg.lastSyncAt = Date.now(); nasCfg.lastError = '';
+    nasDirty = false; saveNasCfg();
+    nasStatus('已连接 · rev ' + r.rev + ' · ' + new Date().toLocaleTimeString('zh-CN'), 'ok');
+    if (manual) toast('已上传到 NAS（rev ' + r.rev + '）');
+    return true;
+  } catch (e) {
+    if (e.status === 409 && e.body && e.body.state) {
+      try {
+        const merged = nasMerge(S, e.body.state);
+        nasApplyState(merged, e.body.rev);
+        const r2 = await nasFetch('', { method:'PUT',
+          headers: { 'X-Token': nasCfg.token, 'Content-Type':'application/json' },
+          body: JSON.stringify({ baseRev: nasCfg.rev, device: nasDevice(), state: S }) });
+        nasCfg.rev = r2.rev; nasCfg.lastSyncAt = Date.now(); nasCfg.lastError = '';
+        nasDirty = false; saveNasCfg();
+        nasStatus('已连接 · rev ' + r2.rev + ' · 已合并冲突', 'ok');
+        if (manual) toast('云端有更新，已自动合并后上传');
+        return true;
+      } catch (e2) {
+        nasCfg.lastError = e2.message || String(e2); saveNasCfg();
+        nasStatus('冲突待处理 · ' + nasCfg.lastError, 'off');
+        if (manual) toast('同步失败：' + nasCfg.lastError);
+        return false;
+      }
+    }
+    nasDirty = true;
+    nasCfg.lastError = e.message || String(e); saveNasCfg();
+    nasStatus('待同步 · ' + nasCfg.lastError, 'off');
+    if (manual) toast('同步失败：' + nasCfg.lastError + '（本机数据已保留）');
+    return false;
+  } finally { nasBusy = false; renderNasStatus(); }
+}
+
+/* 拉取：本机为空则整份采用云端；否则按 id 并回云端独有条 */
+async function nasPull(manual){
+  if (!nasReady()) { if (manual) toast('请先填好 API 地址和令牌'); return false; }
+  if (nasBusy) { if (manual) toast('正在同步，请稍候'); return false; }
+  nasBusy = true; nasStatus('读取中…', '');
+  try {
+    const r = await nasFetch('');
+    if (!r || r.state == null) {
+      nasCfg.rev = r && r.rev || 0; saveNasCfg();
+      nasStatus('云端为空 · 可点「上传到 NAS」', 'off');
+      if (manual) toast('NAS 上还没有账本，可把本机上传上去');
+      return true;
+    }
+    const localEmpty = NAS_ARR_KEYS.every(k => !Array.isArray(S[k]) || !S[k].length) &&
+      (!Array.isArray(S.cash.log) || !S.cash.log.length);
+    const merged = localEmpty ? r.state : nasMerge(S, r.state);
+    nasApplyState(merged, r.rev);
+    nasCfg.lastSyncAt = Date.now(); nasCfg.lastError = ''; saveNasCfg();
+    nasStatus('已连接 · rev ' + r.rev + ' · ' + new Date().toLocaleTimeString('zh-CN'), 'ok');
+    if (manual) toast('已从 NAS 拉取（rev ' + r.rev + '）');
+    return true;
+  } catch (e) {
+    nasCfg.lastError = e.message || String(e); saveNasCfg();
+    nasStatus('拉取失败 · ' + nasCfg.lastError, 'off');
+    if (manual) toast('拉取失败：' + nasCfg.lastError);
+    return false;
+  } finally { nasBusy = false; renderNasStatus(); }
+}
+
+function scheduleNasPush(reason){
+  if (nasApplying) return;
+  if (!nasCfg.auto || !nasReady()) return;
+  if (!navigator.onLine) { nasDirty = true; nasStatus('离线 · 改动待补同步', 'off'); return; }
+  clearTimeout(nasTimer);
+  nasTimer = setTimeout(() => { nasTimer = null; nasPush(false); }, 1500);
+}
+
+async function nasSyncOnBoot(){
+  if (!nasReady()) {
+    if (nasCfg.url || nasCfg.token) nasStatus('配置未完整 · 请填地址和令牌', 'off');
+    else nasStatus('未启用 · 本机模式', 'off');
+    return;
+  }
+  await nasPull(false);
+  if (nasDirty) await nasPush(false);
+}
+
+function renderNasStatus(){
+  const u = document.getElementById('nasUrl'), t = document.getElementById('nasToken'), a = document.getElementById('nasAuto');
+  if (u && document.activeElement !== u) u.value = nasCfg.url || '';
+  if (t && document.activeElement !== t) t.value = nasCfg.token || '';
+  if (a) a.checked = !!nasCfg.auto;
+  const badge = document.getElementById('nasBadge');
+  if (!badge) return;
+  if (!nasReady()) {
+    badge.textContent = '未启用'; badge.className = 'pill off';
+    const st = document.getElementById('nasState');
+    if (st) st.textContent = nasCfg.lastError ? ('上次错误：' + nasCfg.lastError) : '未启用。填好地址和令牌，点「保存设置」。';
+    return;
+  }
+  badge.textContent = nasDirty ? '待同步' : ('rev ' + (nasCfg.rev || 0));
+  badge.className = 'pill ' + (nasDirty ? '' : 'ok');
+  const st = document.getElementById('nasState');
+  if (st) st.textContent = (nasCfg.lastSyncAt ? '上次同步 ' + new Date(nasCfg.lastSyncAt).toLocaleString('zh-CN') : '尚未同步') +
+    ' · rev ' + (nasCfg.rev || 0) + (nasDirty ? ' · 有本机改动待上传' : '') +
+    (nasCfg.lastError ? ' · 错误：' + nasCfg.lastError : '');
+}
 
 /* ================= 计算 ================= */
 const isHidden = id => S.settings.hide.indexOf(id) >= 0;
@@ -1625,6 +1876,17 @@ function pushTrace(text){
   arr.unshift({ id: uid(), ts: Date.now(), text: text });
   if (arr.length > 60) arr.length = 60;
   try { localStorage.setItem(TRACE_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+function loadTraceLimit(){
+  try {
+    const v = localStorage.getItem(TRACE_LIMIT_KEY);
+    if (v === 'all') return 'all';
+    const n = Number(v);
+    return [10,20,50,100].indexOf(n) >= 0 ? n : 20;
+  } catch (e) { return 20; }
+}
+function saveTraceLimit(v){
+  try { localStorage.setItem(TRACE_LIMIT_KEY, String(v)); } catch (e) {}
 }
 
 /* ================= 自动备份 ================= */
@@ -2876,9 +3138,12 @@ function renderSettings(){
   renderSyncStatus();
 
   const traces = loadTraces();
+  const tl = loadTraceLimit();
+  const shown = tl === 'all' ? traces : traces.slice(0, tl);
   $('#traceCount').textContent = traces.length ? traces.length + ' 条' : '';
-  $('#traceList').innerHTML = traces.length
-    ? traces.slice(0, 20).map(t =>
+  $$('#traceSeg input').forEach(i => { i.checked = (i.value === String(tl)); });
+  $('#traceList').innerHTML = shown.length
+    ? shown.map(t =>
         '<div class="dl-row"><div class="dl-main"><b>' + esc(t.text) + '</b>' +
         '<small>' + new Date(t.ts).toLocaleString('zh-CN') + '</small></div></div>').join('')
     : '<div class="empty">还没有操作记录</div>';
@@ -2916,14 +3181,16 @@ function renderSettings(){
 
   $$('#basisSeg input').forEach(i => { i.checked = Number(i.value) === Number(S.settings.basis || 365); });
 
-  $('#appVersion').textContent = '財PFM · 本地单文件版 v2026-11-20.124';
+  $('#appVersion').textContent = '財PFM · NAS 云账本版 v2026-12-18.165';
 }
 
 function renderSyncStatus(){
   $('#syncPeers').textContent = bc ? '实时互通' : '本机';
   $('#syncAgo').textContent = UI.lastSync ? new Date(UI.lastSync).toLocaleTimeString('zh-CN') : '—';
   $('#syncBadge').textContent = bc ? '实时互通' : '本机';
-  $('#linkState').textContent = '当前使用浏览器本地存储，跨设备请用「导出 JSON」手动同步。';
+  $('#linkState').textContent = nasReady()
+    ? '当前账本同步到 NAS：本机离线也能用，联网后自动补同步；跨设备只需同一个地址和令牌。'
+    : '当前使用浏览器本地存储，跨设备请用「导出 JSON」手动同步。';
 }
 
 function renderBackups(){
@@ -4404,6 +4671,9 @@ function bindEvents(){
   $$('#themeSeg input').forEach(i => i.addEventListener('change', () => {
     if (i.checked) { S.settings.theme = i.value; save(); applyTheme(); }
   }));
+  $$('#traceSeg input').forEach(i => i.addEventListener('change', () => {
+    if (i.checked) { saveTraceLimit(i.value === 'all' ? 'all' : Number(i.value)); renderSettings(); }
+  }));
   $('#btnExport').addEventListener('click', doExport);
   $('#btnCopy').addEventListener('click', () => {
     const data = JSON.stringify(S);
@@ -4424,6 +4694,30 @@ function bindEvents(){
     rd.readAsText(f);
     e.target.value = '';
   });
+  $('#btnNasSave').addEventListener('click', () => {
+    nasCfg.url = ($('#nasUrl').value || '').trim();
+    nasCfg.token = ($('#nasToken').value || '').trim();
+    nasCfg.auto = !!$('#nasAuto').checked;
+    nasCfg.lastError = ''; saveNasCfg(); renderNasStatus();
+    if (nasReady()) { toast('设置已保存'); nasSyncOnBoot(); }
+    else toast('请填好 API 地址和令牌');
+  });
+  $('#btnNasTest').addEventListener('click', async () => {
+    const url = ($('#nasUrl').value || '').trim(), token = ($('#nasToken').value || '').trim();
+    if (!url || !token) { toast('请先填地址和令牌'); return; }
+    const prevU = nasCfg.url, prevT = nasCfg.token;
+    nasCfg.url = url; nasCfg.token = token;
+    try {
+      const r = await nasFetch('/meta');
+      toast('连接成功：rev ' + (r && r.rev || 0));
+      nasCfg.lastError = '';
+    } catch (e) {
+      nasCfg.lastError = e.message || String(e);
+      toast('连接失败：' + nasCfg.lastError);
+    } finally { nasCfg.url = prevU; nasCfg.token = prevT; renderNasStatus(); }
+  });
+  $('#btnNasPull').addEventListener('click', () => nasPull(true));
+  $('#btnNasPush').addEventListener('click', () => nasPush(true));
   $('#btnImportText').addEventListener('click', () => {
     openModal({
       title: '粘贴同步',
@@ -4813,6 +5107,9 @@ function boot(){
   applyTheme();
   bindEvents();
   renderAll();
+  renderNasStatus();
+  nasSyncOnBoot();
+  window.addEventListener('online', () => { if (nasReady()) nasSyncOnBoot(); });
 
   if (S.settings.lockEnabled && S.settings.lockHash) showLockScreen();
 
