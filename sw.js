@@ -1,6 +1,7 @@
 /* 財PFM Service Worker —— 联网优先，覆盖后立即可见新版 */
-/* 版本号 v163：每次覆盖 index.html 后，把下面 CACHE_NAME 里的数字 +1（v162 → v163） */
-const CACHE_NAME = 'caipfm-v163';
+/* 版本号 v165：每次覆盖 index.html 后，把下面 CACHE_NAME 里的数字 +1（v164 → v165） */
+/* v165 变更：CACHE_NAME 升级；版本留痕支持选择显示条数；/api/ 请求一律绕过缓存，避免账本 GET 被缓存成旧数据 */
+const CACHE_NAME = 'caipfm-v165';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './icons/favicon-32.png?v=124', './icons/apple-touch-icon-180.png?v=124'];
 
@@ -26,6 +27,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  /* 账本 API：绝不缓存，直接走网络，避免读到过期的 rev/state */
+  if (url.pathname.indexOf('/api/') === 0) return;
 
   const isPage = req.mode === 'navigate' || url.pathname.endsWith('.html') ||
                  url.pathname === '/' || url.pathname.endsWith('/index.html');
